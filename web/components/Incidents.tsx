@@ -7,7 +7,7 @@ export function Incidents({ items, named = true }: { items: Incident[]; named?: 
   return (
     <ul className="panel px-4 sm:px-6">
       {items.map((i) => (
-        <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line/60 py-3.5 first:border-0">
+        <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line/60 py-3.5 first:border-0">
           <div className="flex min-w-0 gap-3">
             <span className="pt-1"><StatusMark status={i.endedAt ? "up" : "down"} /></span>
             <div className="min-w-0">

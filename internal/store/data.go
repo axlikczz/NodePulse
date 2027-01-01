@@ -120,7 +120,7 @@ func (s *Store) deleteSubject(id string, own ...string) error {
 }
 
 func (s *Store) DeleteServer(id string) error {
-	return s.deleteSubject(id, `DELETE FROM servers WHERE id = ?`, `DELETE FROM metrics WHERE server_id = ?`)
+	return s.deleteSubject(id, `DELETE FROM servers WHERE id = ?`, `DELETE FROM metrics WHERE server_id = ?`, `DELETE FROM settings WHERE name = 'full_disks:' || ?`)
 }
 
 // Point is one (averaged) sample of a server; Mem and Disk are percentages.

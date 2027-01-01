@@ -39,6 +39,18 @@ Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl v
 
 ## Spuštění
 
+### Instalace jedním příkazem na portu 8091
+
+Na Linuxu s Docker Compose, curl a tar spusťte následující příkaz. Výchozí agent čte souborový systém hostitele a má přístup k Docker socketu. Pro instalaci bez agenta nahraďte poslední `sh` výrazem `NODEPULSE_AGENT=false sh`.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/axlikczz/NodePulse/main/install.sh | sh
+```
+
+Skript stáhne projekt do `~/nodepulse`, sestaví kontejnery a ověří dostupnost na http://localhost:8091. Existující složku nepřepíše. Pro vzdálený VPS použijte `ssh -L 8091:127.0.0.1:8091 uzivatel@server` a otevřete tuto adresu na svém počítači. Pro veřejný přístup nastavte HTTPS proxy na port 8091. Skript pro připojení samotného agenta najdete v `deploy/install.sh`.
+
+### Ruční spuštění na portu 8080
+
 Potřebujete [Docker](https://docs.docker.com/get-docker/) s Compose. Stáhněte si tento repozitář a v jeho složce spusťte:
 
 ```bash

@@ -1,0 +1,24 @@
+# docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
+services:
+  server:
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://nodepulse:${POSTGRES_PASSWORD:?Nastavte POSTGRES_PASSWORD v souboru .env}@db:5432/nodepulse
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nodepulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: nodepulse
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U nodepulse"]
+      interval: 5s
+      start_period: 20s
+
+volumes:
+  postgres:

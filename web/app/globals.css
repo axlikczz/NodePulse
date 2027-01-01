@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-sea: #020819;
+  --color-panel: #07122b;
+  --color-raised: #112751;
+  --color-line: #29436e;
+  --color-ink: #f5f5f6;
+  --color-soft: #b7c3e0;
+  --color-faint: #8b99bf;
+  --color-iris: #379aff;
+  --color-aqua: #ffb735;
+  --color-clay: #379aff;
+  --color-good: #42ec9b;
+  --color-warn: #f5c04e;
+  --color-bad: #ff6b6b;
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html { background: var(--color-sea); color: var(--color-ink); color-scheme: dark; scrollbar-color: var(--color-line) transparent; }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.15; }
+  h1 { font-weight: 620; letter-spacing: -0.045em; }
+  h2 { font-weight: 620; letter-spacing: -0.03em; }
+  p { text-wrap: pretty; }
+  button, summary, select, label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-iris); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: #379aff66; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+    border-radius: 9px; font-weight: 560; white-space: nowrap; background: var(--color-raised); color: var(--color-ink);
+    transition: background-color 120ms, transform 120ms;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:hover:not(:disabled) { background: #253055; }
+  .btn:disabled { opacity: 0.5; }
+  .btn-main { background: var(--color-ink); color: #020819; }
+  .btn-main:hover:not(:disabled) { background: #d5e1ff; }
+  .btn-danger { background: var(--color-bad); color: #2e0a0a; }
+  .btn-danger:hover:not(:disabled) { background: #ff8585; }
+  .btn-quiet { background: transparent; color: var(--color-soft); padding: 0 12px; }
+  .btn-quiet:hover:not(:disabled) { background: var(--color-raised); color: var(--color-ink); }
+  .field {
+    width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 9px; background: var(--color-sea);
+    border: 1px solid var(--color-line); color: var(--color-ink); font-size: 16px;
+  }
+  .field::placeholder { color: var(--color-faint); }
+  .field:focus { outline: 2px solid var(--color-iris); outline-offset: -1px; }
+  select.field {
+    appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23b7c3e0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  }
+  .panel { background: var(--color-panel); border-radius: 16px; box-shadow: inset 0 0 0 1px #ffffff12; }
+  .link { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-iris); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .link:hover { text-decoration-color: var(--color-ink); }
+
+  /* One shared time axis: name, track, values. */
+  .lane { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; }
+  .lane > .track { grid-column: 1 / -1; grid-row: 2; }
+  @media (min-width: 64rem) {
+    .lane { grid-template-columns: 208px minmax(0, 1fr) 184px; column-gap: 20px; }
+    .lane > .track { grid-column: 2; grid-row: 1; }
+  }
+
+  dialog { margin: auto; max-height: calc(100dvh - 24px); width: min(560px, calc(100vw - 24px)); background: var(--color-panel); color: var(--color-ink); border-radius: 18px; }
+  dialog::backdrop { background: #010208cc; }
+  dialog[open] { animation: open 160ms ease-out; }
+}
+
+/* The beat is driven by data: it restarts only when a new sample arrives. */
+@keyframes beat { from { transform: scale(1); opacity: 0.85; } to { transform: scale(5); opacity: 0; } }
+@keyframes draw { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px -12px -12px 0); } }
+/* opacity only: a transform would move the full-width backdrop while it runs */
+@keyframes page { from { opacity: 0; } }
+@keyframes logo { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grow { from { transform: scaleY(0.1); opacity: 0; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes alarm { 50% { opacity: 0.45; } }
+@keyframes open { from { transform: translateY(8px); opacity: 0; } }
+.beat::after { content: ""; position: absolute; inset: 0; border-radius: 99px; background: inherit; animation: beat 900ms ease-out both; }
+
+/* The history is drawn in the direction time flows, one lane after another. */
+.draw { animation: draw 900ms cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--lane, 0) * 70ms) backwards; }
+.page { animation: page 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.logo path { stroke-dasharray: 1; animation: logo 900ms ease-out backwards; }
+.grow-bars > * { transform-origin: bottom; animation: grow 420ms ease-out calc(var(--i, 0) * 7ms) backwards; }
+.fill-in { transform-origin: left; animation: fill 800ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.alarm { animation: alarm 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  .beat::after { display: none; }
+}
+
+@layer components {
+  body { min-height: 100dvh; overflow-x: clip; background: radial-gradient(ellipse at 60% 0%, #0a235244, transparent 680px); }
+  h1 { font-weight: 760; }
+  h2 { font-weight: 700; }
+  .topbar { position: relative; }
+  .topbar::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); height: 1px; background: var(--color-line); }
+  .topbar nav > span, [role=radiogroup] input:checked + span { box-shadow: inset 0 0 0 1px #4498ff55; background: linear-gradient(#183668,#0c2049); }
+  .topbar nav a[aria-current] { color: #66b9ff; }
+  .topbar nav svg { width: 18px; }
+  .logo, .fill-good { filter: drop-shadow(0 0 6px #228fff55); }
+  .live-tag i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-good); box-shadow: 0 0 12px #42ec9b88; }
+  .live-tag { padding-right: 20px; border-right: 1px solid var(--color-line); }
+  .panel, dialog { background: linear-gradient(120deg,#091835,#050f26 80%); box-shadow: inset 0 0 0 1px #34548a, 0 16px 42px #0002; }
+  dialog::backdrop { backdrop-filter: blur(7px); }
+  .panel > li, .lane { transition: background-color 150ms; }
+  .panel > li:hover, .lane:has(a):hover { background-color: #297aff0d; }
+  .lane:has(a) { min-height: 80px; }
+  .panel.touch-pan-y > div:first-child { padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
+  .btn { font-weight: 650; }
+  .btn:not(.btn-quiet,.btn-danger) { box-shadow: inset 0 0 0 1px #436398; }
+  .btn:not(.btn-main,.btn-danger,.btn-quiet,:hover) { background: #081733; }
+  .btn.btn-main:not(.btn-quiet), [role=radiogroup] input:checked + span {
+    color: white; background: linear-gradient(#106eff,#084de5); box-shadow: inset 0 0 0 1px #43acff,0 4px 20px #005dff30;
+  }
+  .btn-main:hover:not(:disabled) { filter: brightness(1.13); }
+  .field, [role=radiogroup] { border: 1px solid #375689; background-color: #06112a; }
+  [role=radiogroup] { padding: 2px; }
+  .overview-hero h1 { font-size: clamp(2rem,4.2vw,3.8rem); }
+  .overview-hero header { align-items: center; margin-bottom: 0; }
+  .overview-hero p { font-size: clamp(1rem,1.4vw,1.2rem); }
+  .overview-hero .horizon { width: 100vw; left: 50%; transform: translateX(-50%); mask-image: linear-gradient(transparent, black 32%,black 78%,transparent); }
+  .horizon { background: radial-gradient(ellipse at center 70%, #064eb92e, transparent 70%); }
+  @media (min-width: 64rem) {
+    .topbar nav { font-size: clamp(13px,1.1vw,15px); }
+    .lane:has(a) > :last-child { border-left: 1px solid var(--color-line); padding-left: 12px; }
+  }
+  @media (max-width: 74rem) {
+    .topbar nav svg { display: none; }
+    .live-tag { display: none !important; }
+  }
+  @media (max-width: 40rem) {
+    .overview-hero .btn { padding-inline: 10px; font-size: 13px; }
+    .overview-hero .horizon { height: 200px; }
+    [role=radiogroup] label span { padding-inline: 10px; }
+  }
+}

@@ -1,19 +1,34 @@
 <div align="center">
 
-<img src="web/app/icon.svg" width="72" alt="">
+<img src="web/app/icon.svg" width="96" alt="">
 
 # NodePulse
 
-**Servery, kontejnery, weby a Minecraft na jedné časové ose.**
+### Servery, kontejnery, weby a Minecraft na jedné časové ose
 
 Monitoring, který si spustíte u sebe jedním příkazem.<br>
 Když něco spadne, napíše vám na Discord nebo Telegram.
 
-[Spuštění](#spuštění) &nbsp;•&nbsp; [Přidání serveru](#přidání-dalšího-serveru) &nbsp;•&nbsp; [Nastavení](#nastavení) &nbsp;•&nbsp; [Bezpečnost](#bezpečnost)
+<a href="https://github.com/axlikczz/NodePulse/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/axlikczz/NodePulse/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+<img src="https://img.shields.io/badge/Go-server%20a%20agent-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go server%20a%20agent">
+<img src="https://img.shields.io/badge/Next.js-dashboard-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js dashboard">
+<img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-3DA639?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="licence MIT"></a>
+
+**[🚀 Spuštění](#-spuštění)** &nbsp;•&nbsp; **[✨ Funkce](#-co-umí)** &nbsp;•&nbsp; **[📸 Ukázky](#-ukázky)** &nbsp;•&nbsp; **[➕ Další server](#-přidání-dalšího-serveru)** &nbsp;•&nbsp; **[🔒 Bezpečnost](#-bezpečnost)**
+
+<br>
+
+<img src="docs/prehled.jpg" alt="Přehled serverů a monitorů na společné časové ose, nahoře certifikát, který brzy vyprší">
+
+<sub>Snímky jsou z běžící aplikace s ukázkovými daty.</sub>
 
 </div>
 
-## Spuštění
+Vlny v pozadí nejsou ozdoba: každá je skutečná zátěž procesoru jednoho z vašich serverů.
+Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl ve chvíli, kdy serveru došel výkon.
+
+## 🚀 Spuštění
 
 Na Ubuntu nebo Debianu spusťte v terminálu jeden příkaz.
 
@@ -27,7 +42,9 @@ curl -fsSL https://node4.axhost.eu/setup.sh | sh
 
 > Agent má přístup k Docker socketu i souborům hostitele. Pokud chcete jen dashboard, nahraďte poslední `sh` v příkazu výrazem `NODEPULSE_AGENT=false sh`.
 
-### Přístup přes veřejnou IP
+<details>
+<summary><b>🌍 Přístup přes veřejnou IP</b></summary>
+<br>
 
 Na novém VPS i u stávající instalace z tohoto skriptu použijte pod stejným uživatelem jeden příkaz.
 
@@ -43,54 +60,21 @@ Otevřete `http://VEREJNA_IP:8091`. Skript nejprve ověří, že existuje správ
 curl -fsSL https://node4.axhost.eu/setup.sh | sh -s -- --local
 ```
 
-**V místním režimu** je port 8091 dostupný jen lokálně. Z vlastního počítače otevřete tunel příkazem `ssh -L 8091:127.0.0.1:8091 uzivatel@server`. Pro trvalou veřejnou adresu nastavte [HTTPS](#vzdálený-přístup-přes-https).
+**V místním režimu** je port 8091 dostupný jen lokálně. Z vlastního počítače otevřete tunel příkazem `ssh -L 8091:127.0.0.1:8091 uzivatel@server`. Pro trvalou veřejnou adresu nastavte HTTPS (viz „Vlastní doména a HTTPS“ níže).
 
-<img src="docs/prehled.jpg" alt="Přehled serverů a monitorů na společné časové ose, nahoře certifikát, který brzy vyprší">
+</details>
 
-Vlny v pozadí nejsou ozdoba: každá je skutečná zátěž procesoru jednoho z vašich serverů.
-Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl ve chvíli, kdy serveru došel výkon.
+<details>
+<summary><b>🔐 Vlastní doména a HTTPS</b></summary>
+<br>
 
-*Snímky jsou z běžící aplikace s ukázkovými daty.*
+Vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s platným certifikátem pro svou doménu. Počítá s automatickou instalací na portu 8091, u ruční instalace změňte port v `proxy_pass` na **8080**. Před načtením změn ověřte konfiguraci pomocí `nginx -t`. Přihlaste se přes veřejnou HTTPS adresu, aby ji používal i instalační příkaz pro další servery.
 
-## Co umí
+</details>
 
-| | |
-|---|---|
-| **Přehled** | Vyhledávání podle názvu, hostitele nebo adresy a filtrování podle stavu, problémy jsou vždy nahoře |
-| **Výpadky** | Export událostí z Upozornění do CSV s časy v UTC |
-| **Servery** | Procesor, paměť, disky, síť a teplota živě, historie až 30 dní |
-| **Docker** | Stav, CPU a RAM kontejnerů, po povolení i spuštění, zastavení a restart |
-| **Weby a API** | Stavový kód, hledaný text na stránce a doba odpovědi |
-| **Plný disk** | Upozornění, když na serveru dochází místo |
-| **Certifikáty** | Upozornění předem, než certifikát vyprší |
-| **Minecraft** | Dostupnost, odezva a počet hráčů (Java Edition) |
-| **Upozornění** | Discord a Telegram, při výpadku, po obnovení, při plném disku a před koncem certifikátu |
-| **Status stránky** | Veřejná adresa pro zákazníky nebo hráče, bez interních adres |
-| **Zařízení** | Ovládání z počítače i mobilu, agent i pro Raspberry Pi |
-
-## Správa instalace
-
-Ve složce `~/nodepulse` můžete spustit následující příkazy. Pokud Docker vyžaduje oprávnění správce, použijte `sudo`.
-
-| Úloha | Příkaz |
-|---|---|
-| Ověřit stav | `docker compose ps` |
-| Sledovat logy | `docker compose logs -f --tail 50` |
-| Restartovat | `docker compose restart` |
-| Zastavit | `docker compose stop` |
-| Znovu spustit | `docker compose up -d` |
-
-### Aktualizace
-
-Stáhne novou verzi do stejné složky a znovu ji sestaví. Nastavení, účet i historie zůstanou.
-
-```bash
-cd ~/nodepulse && curl -fsSL https://codeload.github.com/axlikczz/NodePulse/tar.gz/refs/heads/main | tar -xz --strip-components=1 && docker compose up -d --build
-```
-
-Instalátor nepřepisuje existující instalaci. Databáze je uložená v Docker svazku. Příkaz `docker compose down -v` odstraní i data.
-
-### Ruční spuštění ze zdrojového kódu
+<details>
+<summary><b>🛠️ Ruční spuštění ze zdrojového kódu</b></summary>
+<br>
 
 Potřebujete [Docker](https://docs.docker.com/get-docker/) s Compose. Stáhněte si tento repozitář a v jeho složce spusťte:
 
@@ -104,11 +88,25 @@ Počítač, na kterém NodePulse běží, se v přehledu objeví sám jako „Te
 
 > Na macOS a Windows běží Docker ve virtuálním stroji. „Tento server“ proto ukazuje ten, ne samotný počítač.
 
-### Vzdálený přístup přes HTTPS
+</details>
 
-Vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s platným certifikátem pro svou doménu. Počítá s automatickou instalací na portu 8091, u ruční instalace změňte port v `proxy_pass` na **8080**. Před načtením změn ověřte konfiguraci pomocí `nginx -t`. Přihlaste se přes veřejnou HTTPS adresu, aby ji používal i instalační příkaz pro další servery.
+## ✨ Co umí
 
-## Ukázky
+| | Co umí |
+|:--|:--|
+| 📊 **Přehled** | Vyhledávání podle názvu, hostitele nebo adresy a filtrování podle stavu, problémy jsou vždy nahoře |
+| 🖥️ **Servery** | Procesor, paměť, disky, síť a teplota živě, historie až 30 dní |
+| 🐳 **Docker** | Stav, CPU a RAM kontejnerů, po povolení i spuštění, zastavení a restart |
+| 🌐 **Weby a API** | Stavový kód, hledaný text na stránce a doba odpovědi |
+| ⛏️ **Minecraft** | Dostupnost, odezva a počet hráčů (Java Edition) |
+| 🔔 **Upozornění** | Discord a Telegram, při výpadku, po obnovení, při plném disku a před koncem certifikátu |
+| 💾 **Plný disk** | Upozornění, když na serveru dochází místo |
+| 🔏 **Certifikáty** | Upozornění předem, než certifikát vyprší |
+| 📣 **Status stránky** | Veřejná adresa pro zákazníky nebo hráče, bez interních adres |
+| 📁 **Výpadky** | Export událostí z Upozornění do CSV s časy v UTC |
+| 📱 **Zařízení** | Ovládání z počítače i mobilu, agent i pro Raspberry Pi |
+
+## 📸 Ukázky
 
 <table>
 <tr>
@@ -122,7 +120,7 @@ Vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s plat
 
 <img src="docs/status.jpg" alt="Veřejná status stránka s dostupností za 90 dní">
 
-## Přidání dalšího serveru
+## ➕ Přidání dalšího serveru
 
 1. V přehledu klikněte na **Přidat server** a pojmenujte ho.
 2. Zkopírujte zobrazený příkaz a spusťte ho na novém serveru. Vypadá takto:
@@ -137,17 +135,25 @@ Agent potřebuje Linux se systemd a procesor amd64, arm64 nebo armv7. Připojuje
 
 Chcete-li z dashboardu i ovládat kontejnery, přidejte na konec příkazu `--docker-control`.
 
-### Raspberry Pi
+<details>
+<summary><b>🍓 Raspberry Pi</b></summary>
+<br>
 
 Postup je stejný. Skript sám pozná 32bitový i 64bitový systém. Podporované jsou modely s ARMv7 a novější, tedy **Pi 2, 3, 4, 5 a Zero 2 W**. První Pi a původní Zero (ARMv6) nefungují.
 
-### Odebrání agenta
+</details>
+
+<details>
+<summary><b>🗑️ Odebrání agenta</b></summary>
+<br>
 
 ```bash
 sudo systemctl disable --now nodepulse-agent && sudo rm -f /usr/local/bin/nodepulse-agent /etc/nodepulse-agent.env /etc/systemd/system/nodepulse-agent.service
 ```
 
-## Upozornění
+</details>
+
+## 🔔 Upozornění
 
 V části **Upozornění** přidejte kanál a odešlete si zkušební zprávu.
 
@@ -156,7 +162,7 @@ V části **Upozornění** přidejte kanál a odešlete si zkušební zprávu.
 
 U každého monitoru nastavíte, po kolika neúspěšných pokusech se má výpadek ohlásit.
 
-## Nastavení
+## ⚙️ Nastavení
 
 Všechno je nepovinné. Zkopírujte `.env.example` do `.env`, upravte ho a znovu spusťte `docker compose up -d`.
 
@@ -171,7 +177,9 @@ Všechno je nepovinné. Zkopírujte `.env.example` do `.env`, upravte ho a znovu
 | `NODEPULSE_DOCKER_CONTROL` | `false` | Ovládání kontejnerů na tomto stroji |
 | `POSTGRES_PASSWORD` | | Heslo databáze, jen pro PostgreSQL |
 
-### PostgreSQL místo SQLite
+<details>
+<summary><b>🐘 PostgreSQL místo SQLite</b></summary>
+<br>
 
 Výchozí SQLite nic nastavovat nepotřebuje. Pro PostgreSQL vyplňte v `.env` heslo z písmen a číslic a spusťte:
 
@@ -181,14 +189,42 @@ docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
 
 Data se mezi databázemi nepřenášejí.
 
-## Bezpečnost
+</details>
+
+## 🧰 Správa instalace
+
+Ve složce `~/nodepulse` můžete spustit následující příkazy. Pokud Docker vyžaduje oprávnění správce, použijte `sudo`.
+
+| Úloha | Příkaz |
+|---|---|
+| Ověřit stav | `docker compose ps` |
+| Sledovat logy | `docker compose logs -f --tail 50` |
+| Restartovat | `docker compose restart` |
+| Zastavit | `docker compose stop` |
+| Znovu spustit | `docker compose up -d` |
+
+<details>
+<summary><b>⬆️ Aktualizace</b></summary>
+<br>
+
+Stáhne novou verzi do stejné složky a znovu ji sestaví. Nastavení, účet i historie zůstanou.
+
+```bash
+cd ~/nodepulse && curl -fsSL https://codeload.github.com/axlikczz/NodePulse/tar.gz/refs/heads/main | tar -xz --strip-components=1 && docker compose up -d --build
+```
+
+Instalátor nepřepisuje existující instalaci. Databáze je uložená v Docker svazku. Příkaz `docker compose down -v` odstraní i data.
+
+</details>
+
+## 🔒 Bezpečnost
 
 - **Ovládání kontejnerů je vypnuté**, dokud ho sami nepovolíte.
 - **Agent v Compose má přístup k Docker socketu** a čte disk hostitele. Přístup k socketu se rovná právům správce. Pokud ho nechcete, smažte z `compose.yaml` službu `agent`.
 - **Na internet jen přes HTTPS.** Dejte před NodePulse reverzní proxy, například Caddy, která předává hlavičku `Host` a podporuje WebSocket.
 - Databáze ukládá otisky hesel a tokenů agentů. Místní agent čte svůj token ze sdíleného svazku `token`. Adresy webhooků a tokeny botů jsou v databázi čitelné, zálohy proto chraňte.
 
-## Jak to funguje
+## 🧩 Jak to funguje
 
 ```mermaid
 flowchart LR
@@ -217,6 +253,6 @@ docker run --rm -v "$PWD":/src -w /src golang:1.26 go test ./...
 
 GitHub Actions při každém pushi a pull requestu kontrolují Go, SQLite, PostgreSQL, TypeScript, sestavení dashboardu a spuštění serveru. Proměnnou `TEST_POSTGRES_URL` nastavujte výhradně pro prázdnou testovací databázi, testy mažou její obsah.
 
-## Licence
+## 📄 Licence
 
 [MIT](LICENSE)

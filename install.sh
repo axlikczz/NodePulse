@@ -2,12 +2,12 @@
 # Install the NodePulse dashboard on a Docker host.
 set -eu
 
-fail() { printf '%s\n' "Chyba: $*" >&2; exit 1; }
+fail() { printf '%s\n' "Error: $*" >&2; exit 1; }
 
 as_root() {
   if [ "$(id -u)" = 0 ]; then "$@"
   elif command -v sudo >/dev/null; then sudo "$@"
-  else fail "Spusťte instalaci jako root nebo nainstalujte sudo."
+  else fail "Run the installer as root or install sudo."
   fi
 }
 
@@ -19,9 +19,9 @@ prepare() {
   if ! command -v curl >/dev/null || ! command -v tar >/dev/null ||
      ! command -v openssl >/dev/null || ! docker compose version >/dev/null 2>&1 ||
      ! docker buildx version >/dev/null 2>&1; then
-    [ -r /etc/os-release ] || fail "Automatická instalace vyžaduje Debian nebo Ubuntu."
+    [ -r /etc/os-release ] || fail "Automatic installation requires Debian or Ubuntu."
     . /etc/os-release
-    case "$ID" in debian|ubuntu) ;; *) fail "Na tomto systému nejdřív nainstalujte Docker Compose, Buildx, curl, tar a OpenSSL." ;; esac
+    case "$ID" in debian|ubuntu) ;; *) fail "On this system, install Docker Compose, Buildx, curl, tar and OpenSSL first." ;; esac
     as_root apt-get update
     apt_install ca-certificates curl tar openssl
     if ! command -v docker >/dev/null; then
@@ -66,12 +66,12 @@ set_access() {
   [ -f compose.override.yaml ] && grep -qx "COMPOSE_PROJECT_NAME=$project" .env &&
     grep -qx "NODEPULSE_PORT=$port" .env &&
     grep -Eq '^NODEPULSE_BIND=(127\.0\.0\.1|0\.0\.0\.0)$' .env ||
-    fail "Neznámá konfigurace v $dir. Nic jsem nezměnil."
+    fail "Unknown configuration in $dir. Nothing was changed."
   bind=127.0.0.1
   if [ "$mode" = --public ]; then
     bind=0.0.0.0
     engine compose exec -T server wget -qO- http://127.0.0.1:8080/api/session |
-      grep -q '"setupRequired":false' || fail "Nejdřív spusťte server a vytvořte účet správce."
+      grep -q '"setupRequired":false' || fail "Start the server and create the admin account first."
   fi
   cp .env "$tmp/old"
   sed "s/^NODEPULSE_BIND=.*/NODEPULSE_BIND=$bind/" "$tmp/old" > .env
@@ -79,20 +79,20 @@ set_access() {
      ! curl --noproxy '*' -fsS --max-time 5 "http://127.0.0.1:$port/healthz" >/dev/null; then
     cp "$tmp/old" .env
     engine compose up -d --no-build --no-deps server
-    fail "Změna se nezdařila, obnovil jsem původní konfiguraci."
+    fail "The change failed, the previous configuration was restored."
   fi
   if [ "$mode" = --public ]; then
-    echo "Veřejný režim: http://VEREJNA_IP:$port (všechna IPv4 rozhraní)."
-    echo "HTTP není šifrované. Pro přihlášení přes internet použijte HTTPS."
-    echo "Pokud spojení nefunguje, zkontrolujte příchozí TCP $port u poskytovatele."
+    echo "Public mode: http://PUBLIC_IP:$port (all IPv4 interfaces)."
+    echo "HTTP is not encrypted. Use HTTPS to sign in over the internet."
+    echo "If you cannot connect, check that your provider allows inbound TCP $port."
   else
-    echo "Pouze místní přístup: http://localhost:$port"
+    echo "Local access only: http://localhost:$port"
   fi
 }
 
 main() {
   mode=${1:-install}
-  case "$mode" in install|--public|--local) ;; *) fail "Použijte --public nebo --local." ;; esac
+  case "$mode" in install|--public|--local) ;; *) fail "Use --public or --local." ;; esac
   unset NODEPULSE_PORT NODEPULSE_BIND COMPOSE_FILE COMPOSE_PROJECT_NAME
   port=8091
   dir="${NODEPULSE_DIR:-$HOME/nodepulse}"
@@ -106,16 +106,16 @@ main() {
     set_access
     return
   fi
-  [ "$mode" != --local ] || fail "Instalace nenalezena v $dir."
+  [ "$mode" != --local ] || fail "No installation found in $dir."
   prepare
-  [ ! -e "$dir" ] || fail "Cíl $dir už existuje. Pro jiný adresář nastavte NODEPULSE_DIR."
+  [ ! -e "$dir" ] || fail "$dir already exists. Set NODEPULSE_DIR to use another directory."
   used=$(engine ps -aq --filter "label=com.docker.compose.project=$project")
-  [ -z "$used" ] || fail "Projekt $project už existuje."
+  [ -z "$used" ] || fail "Project $project already exists."
   volumes=$(engine volume ls -q --filter "label=com.docker.compose.project=$project")
-  [ -z "$volumes" ] || fail "Projekt již má uložená data. Použijte původní složku."
-  if curl --noproxy '*' -s --max-time 2 http://127.0.0.1:$port/ -o /dev/null; then fail "Port $port je obsazený."; fi
+  [ -z "$volumes" ] || fail "The project already has stored data. Use the original folder."
+  if curl --noproxy '*' -s --max-time 2 http://127.0.0.1:$port/ -o /dev/null; then fail "Port $port is already in use."; fi
   umask 077
-  echo "Stahuji NodePulse z GitHubu…"
+  echo "Downloading NodePulse from GitHub…"
   curl -fsSL --proto '=https' --retry 3 https://codeload.github.com/axlikczz/NodePulse/tar.gz/refs/heads/main -o "$tmp/src.tgz"
   mkdir -p "$(dirname "$dir")"
   mkdir "$dir"
@@ -141,9 +141,9 @@ YAML
   password=$(openssl rand -hex 18)
   printf '{"username":"admin","password":"%s"}' "$password" |
     curl --noproxy '*' -fsS --max-time 15 -H 'Content-Type: application/json' --data-binary @- "http://127.0.0.1:$port/api/setup" -o /dev/null
-  printf 'Hotovo. http://localhost:%s\nUživatel: admin\nHeslo: %s\nHeslo si uložte. Znovu se nezobrazí.\n' "$port" "$password"
-  echo "Soubory: $dir"
+  printf 'Done. http://localhost:%s\nUsername: admin\nPassword: %s\nSave the password. It will not be shown again.\n' "$port" "$password"
+  echo "Files: $dir"
   if [ "$mode" = --public ]; then set_access; return; fi
-  echo "Pro přístup z jiného počítače použijte ssh -L 8091:127.0.0.1:8091 uzivatel@server"
+  echo "To connect from another computer, use ssh -L 8091:127.0.0.1:8091 user@server"
 }
 main "$@"

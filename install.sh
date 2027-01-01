@@ -121,6 +121,7 @@ main() {
   mkdir "$dir"
   tar -xzf "$tmp/src.tgz" -C "$dir" --strip-components=1
   cd "$dir"
+  chmod 0644 deploy/install.sh
   unset NODEPULSE_PORT NODEPULSE_BIND COMPOSE_FILE COMPOSE_PROJECT_NAME
   printf '%s\n' "NODEPULSE_PORT=$port" "NODEPULSE_BIND=127.0.0.1" "COMPOSE_PROJECT_NAME=$project" > .env
   cat > compose.override.yaml <<'YAML'

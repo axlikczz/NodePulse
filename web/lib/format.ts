@@ -1,4 +1,4 @@
-import type { Range, Status } from "./api";
+import type { Range, Server, Status } from "./api";
 
 const nb = "\u00a0";
 const num = (v: number, digits = 0) => v.toLocaleString("cs-CZ", { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -53,6 +53,10 @@ export const list = (items: string[]) => new Intl.ListFormat("cs", { type: "conj
 export const statusText: Record<Status, string> = {
   up: "Běží", warn: "Končí certifikát", down: "Nefunguje", paused: "Pozastaveno", pending: "Čeká na data",
 };
+
+/** A running server with a nearly full disk needs attention, but it is not an outage. */
+export const serverStatus = (s: Server): Status => (s.status === "up" && s.fullDisks?.length ? "warn" : s.status);
+export const serverText = (s: Server) => (serverStatus(s) === "warn" ? "Dochází místo na disku" : statusText[s.status]);
 
 export const slugify = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);

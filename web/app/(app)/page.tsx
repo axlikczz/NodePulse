@@ -8,14 +8,18 @@ import { Beats, Key, Lane, nearest, Plot, Timeline, useAxis, type Series } from 
 import { PixelHorizon } from "@/components/PixelHorizon";
 import { Glide } from "@/components/motion";
 import { Empty, PageHead, ranges, Segmented, StatusMark } from "@/components/ui";
-import type { Beat, Incident, MinecraftInfo, Monitor, Point, Range, Server } from "@/lib/api";
-import { duration, list, ms, percent, plural } from "@/lib/format";
+import type { Beat, Incident, MinecraftInfo, Monitor, Point, Range, Server, Status } from "@/lib/api";
+import { duration, list, ms, percent, plural, serverStatus, serverText } from "@/lib/format";
 import { useLive, useTimeline } from "@/lib/live";
 
 const usage: Series<Point>[] = [
   { color: "var(--color-iris)", kind: "area", value: (p) => p.cpu },
   { color: "var(--color-aqua)", kind: "line", value: (p) => p.mem },
 ];
+
+const statusOf = (x: Server | Monitor) => ("target" in x ? x.status : serverStatus(x));
+const urgency: Record<Status, number> = { down: 0, warn: 1, up: 2, pending: 2, paused: 3 };
+const byUrgency = (a: Server | Monitor, b: Server | Monitor) => urgency[statusOf(a)] - urgency[statusOf(b)];
 
 export default function Overview() {
   const { servers, monitors, incidents, containers } = useLive();
@@ -26,7 +30,7 @@ export default function Overview() {
   const [state, setState] = useState("");
   const term = query.trim().toLocaleLowerCase("cs");
   const matches = (item: Server | Monitor) =>
-    (!state || item.status === state) &&
+    (!state || statusOf(item) === state) &&
     [item.name, "target" in item ? item.target : item.host?.hostname].some(
       (value) => value?.toLocaleLowerCase("cs").includes(term),
     );
@@ -42,8 +46,9 @@ export default function Overview() {
     running && plural(running, "běžící kontejner", "běžící kontejnery", "běžících kontejnerů"),
   ].filter((x) => typeof x === "string");
   const empty = servers.length + monitors.length === 0;
-  const title = empty ? "Zatím tu nic není" : down.length > 3 ? `Nefunguje ${plural(down.length, "věc", "věci", "věcí")}` : down.length > 0 ? `${down.length === 1 ? "Nefunguje" : "Nefungují"} ${list(down)}` : waiting ? "Čekám na první data" : monitors.some(m => m.status === "warn") ? "Zkontrolujte certifikáty" : [...servers, ...monitors].every(x => x.status === "paused") ? "Sledování pozastaveno" : [...servers, ...monitors].some(x => x.status === "pending") ? "Čekám na další data" : "Všechno běží";
   const expiring = monitors.filter((m) => m.status === "warn").map((m) => m.name);
+  const fullDisks = servers.filter((s) => serverStatus(s) === "warn").map((s) => s.name);
+  const title = empty ? "Zatím tu nic není" : down.length > 3 ? `Nefunguje ${plural(down.length, "věc", "věci", "věcí")}` : down.length > 0 ? `${down.length === 1 ? "Nefunguje" : "Nefungují"} ${list(down)}` : waiting ? "Čekám na první data" : fullDisks.length && expiring.length ? "Něco potřebuje pozornost" : fullDisks.length ? "Dochází místo na disku" : expiring.length ? (expiring.length === 1 ? "Brzy vyprší certifikát" : "Brzy vyprší certifikáty") : [...servers, ...monitors].every(x => x.status === "paused") ? "Sledování pozastaveno" : [...servers, ...monitors].some(x => x.status === "pending") ? "Čekám na další data" : "Všechno běží";
 
   const ridges = servers.map((s) => (tl.data?.servers[s.id] ?? []).slice(-120).map((p) => Math.min(1, p.cpu / 100 + 0.08))).filter((r) => r.length > 1);
   const beat = servers.reduce((n, s) => n + (s.last?.ts ?? 0), 0);
@@ -57,7 +62,7 @@ export default function Overview() {
       <div className="overview-hero relative pb-32 sm:pb-36">
       <PixelHorizon ridges={ridges} beat={beat} className="absolute bottom-0 -z-10 h-[246px]" />
 
-      <PageHead title={title} lead={empty ? undefined : `Sledujete ${list(watched)}.${expiring.length ? ` Brzy končí platnost: ${list(expiring)}.` : ""}`}>{!empty && actions}</PageHead>
+      <PageHead title={title} lead={empty ? undefined : `Sledujete ${list(watched)}.${expiring.length ? ` Brzy končí platnost: ${list(expiring)}.` : ""}${fullDisks.length ? ` Téměř plný disk: ${list(fullDisks)}.` : ""}`}>{!empty && actions}</PageHead>
       </div>
       {empty ? <Empty title="Začněte prvním serverem nebo webem" text="Na server nainstalujete malého agenta jedním příkazem. Web, certifikát nebo Minecraft server stačí zadat adresou.">{actions}</Empty> : <>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><Segmented label="Období" value={range} options={ranges} onChange={setRange} />
@@ -83,8 +88,12 @@ export default function Overview() {
           {visibleMonitors.length > 0 && <Key color="#258bff" kind="bar">Doba odpovědi</Key>}
           <Key color="var(--color-bad)" kind="outage">Výpadek</Key>
         </>}>
-          {visibleServers.map((s, i) => <ServerLane index={i} key={s.id} server={s} points={tl.data?.servers[s.id] ?? []} outages={incidents.filter((i) => i.subjectId === s.id)} />)}
-          {visibleMonitors.map((m, i) => <MonitorLane index={visibleServers.length + i} key={m.id} monitor={m} beats={tl.data?.monitors[m.id] ?? []} outages={incidents.filter((i) => i.subjectId === m.id)} />)}
+          {[...visibleServers, ...visibleMonitors].sort(byUrgency).map((x, i) => {
+            const outages = incidents.filter((o) => o.subjectId === x.id);
+            return "target" in x
+              ? <MonitorLane index={i} key={x.id} monitor={x} beats={tl.data?.monitors[x.id] ?? []} outages={outages} />
+              : <ServerLane index={i} key={x.id} server={x} points={tl.data?.servers[x.id] ?? []} outages={outages} />;
+          })}
         </Timeline>}
       </>}
       {add === "server" && <AddServer onClose={() => setAdd(null)} />}
@@ -93,10 +102,10 @@ export default function Overview() {
   );
 }
 
-function Name({ href, status, name, detail }: { href: string; status: Server["status"]; name: string; detail: string }) {
+function Name({ href, status, label, name, detail }: { href: string; status: Status; label?: string; name: string; detail: string }) {
   return (
     <Link href={href} className="group flex min-w-0 items-center gap-3 py-1">
-      <StatusMark status={status} />
+      <StatusMark status={status} label={label} />
       <span className="min-w-0"><span className="block truncate font-semibold group-hover:underline" title={name}>{name}</span><span className="block truncate text-sm text-faint" title={detail}>{detail}</span></span>
     </Link>
   );
@@ -109,9 +118,9 @@ function ServerLane({ server: s, points, outages, index }: { index: number; serv
   const at = hover === null ? null : nearest(points, hover, step);
   const live = s.last && s.status === "up" ? { cpu: s.last.cpu, mem: s.last.memTotal ? (s.last.memUsed / s.last.memTotal) * 100 : 0 } : null;
   const v = hover === null ? live : at;
-  const detail = s.status === "down" ? `mlčí ${duration(Date.now() / 1000 - s.lastSeen)}` : s.status === "pending" ? "čeká na agenta" : s.host?.hostname ?? "";
+  const detail = s.status === "down" ? `mlčí ${duration(Date.now() / 1000 - s.lastSeen)}` : s.status === "pending" ? "čeká na agenta" : s.fullDisks?.length ? `dochází místo na ${s.fullDisks[0]}` : s.host?.hostname ?? "";
   return (
-    <Lane index={index} height={64} outages={outages} name={<Name href={`/server?id=${s.id}`} status={s.status} name={s.name} detail={detail} />}
+    <Lane index={index} height={64} outages={outages} name={<Name href={`/server?id=${s.id}`} status={serverStatus(s)} label={serverText(s)} name={s.name} detail={detail} />}
       value={v ? <><Num label="CPU"><Glide value={v.cpu} format={percent} instant={hover !== null} /></Num><Num label="RAM"><Glide value={v.mem} format={percent} instant={hover !== null} /></Num></> : <span className="text-sm text-faint">{hover !== null ? "bez dat" : s.status === "down" ? "nedostupný" : ""}</span>}>
       <Plot points={points} series={usage} max={100} live={s.status === "up"} />
     </Lane>

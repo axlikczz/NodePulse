@@ -28,6 +28,7 @@ type Config struct {
 	TelegramAPI    string
 	Version        string
 	OfflineAfter   time.Duration
+	DiskLimit      float64 // percent, 0 turns disk alerts off
 	Retention      time.Duration
 }
 
@@ -50,7 +51,7 @@ func New(cfg Config, st *store.Store) (*App, error) {
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	a.notifier = alert.NewNotifier(st, cfg.TelegramAPI)
 	var err error
-	if a.hub, err = NewHub(st, a.notifier.Notify, cfg.OfflineAfter); err != nil {
+	if a.hub, err = NewHub(st, a.notifier.Notify, cfg.OfflineAfter, cfg.DiskLimit); err != nil {
 		return nil, err
 	}
 	a.notifier.OnResult = func() { a.hub.Broadcast("channels", nil) }

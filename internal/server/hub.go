@@ -27,6 +27,7 @@ const (
 type node struct {
 	local      bool
 	srv        store.Server
+	fullDisks  []string
 	containers []protocol.Container
 	conn       *agentConn
 	live       []store.Point
@@ -91,6 +92,7 @@ type Hub struct {
 	st           *store.Store
 	notify       func(alert.Message)
 	offlineAfter time.Duration
+	diskLimit    float64
 
 	mu    sync.Mutex
 	nodes map[string]*node
@@ -99,8 +101,8 @@ type Hub struct {
 	subs  map[chan []byte]struct{}
 }
 
-func NewHub(st *store.Store, notify func(alert.Message), offlineAfter time.Duration) (*Hub, error) {
-	h := &Hub{st: st, notify: notify, offlineAfter: offlineAfter, nodes: map[string]*node{}, subs: map[chan []byte]struct{}{}}
+func NewHub(st *store.Store, notify func(alert.Message), offlineAfter time.Duration, diskLimit float64) (*Hub, error) {
+	h := &Hub{st: st, notify: notify, offlineAfter: offlineAfter, diskLimit: diskLimit, nodes: map[string]*node{}, subs: map[chan []byte]struct{}{}}
 	list, err := st.Servers()
 	if err != nil {
 		return nil, err
@@ -109,7 +111,13 @@ func NewHub(st *store.Store, notify func(alert.Message), offlineAfter time.Durat
 		if s.Status == alert.Up { // give agents time to reconnect after a restart
 			s.LastSeen = time.Now().Unix()
 		}
-		h.nodes[s.ID] = &node{srv: s}
+		n := &node{srv: s}
+		if diskLimit > 0 {
+			if n.fullDisks, err = h.loadFullDisks(s.ID); err != nil {
+				return nil, err
+			}
+		}
+		h.nodes[s.ID] = n
 	}
 	return h, nil
 }
@@ -155,13 +163,14 @@ func (h *Hub) unsubscribe(ch chan []byte) {
 type ServerView struct {
 	Local bool `json:"local,omitempty"`
 	store.Server
+	FullDisks  []string `json:"fullDisks,omitempty"`
 	Uptime     *float64 `json:"uptime"`
 	Containers int      `json:"containers"`
 	Running    int      `json:"running"`
 }
 
 func (n *node) view() ServerView {
-	v := ServerView{Local: n.local, Server: n.srv, Containers: len(n.containers)}
+	v := ServerView{Local: n.local, Server: n.srv, FullDisks: n.fullDisks, Containers: len(n.containers)}
 	for _, c := range n.containers {
 		if c.State == "running" {
 			v.Running++
@@ -303,11 +312,13 @@ func (h *Hub) seen(id string, m *protocol.Metrics) {
 	prev := n.srv.Status
 	n.srv.Status, n.srv.LastSeen = alert.Up, now.Unix()
 	var flush *store.Point
+	var msgs []alert.Message
 	if m != nil {
 		m.TS = now.Unix() // the server clock is authoritative
 		n.srv.Last = m
 		p := toPoint(*m, now.Unix())
 		flush = n.record(p)
+		n.fullDisks, msgs = checkDisks(n.srv.Name, n.fullDisks, m.Disks, h.diskLimit, now)
 	}
 	srv, view := n.srv, n.view()
 	h.mu.Unlock()
@@ -325,6 +336,12 @@ func (h *Hub) seen(id string, m *protocol.Metrics) {
 	if prev == alert.Down {
 		closeIncident(h.st, srv.ID, srv.Name, "Server", now, h.notify)
 		h.Broadcast("incidents", nil)
+	}
+	if len(msgs) > 0 {
+		h.saveFullDisks(id, view.FullDisks)
+		for _, msg := range msgs {
+			h.notify(msg)
+		}
 	}
 	h.Broadcast("server", view)
 }

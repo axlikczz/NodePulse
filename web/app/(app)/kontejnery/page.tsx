@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ContainerList } from "@/components/Containers";
 import { Empty, PageHead, StatusMark } from "@/components/ui";
-import { plural } from "@/lib/format";
+import { plural, serverStatus, serverText } from "@/lib/format";
 import { useLive } from "@/lib/live";
 
 export default function Containers() {
@@ -21,7 +21,7 @@ export default function Containers() {
         <div className="flex flex-col gap-10">
           {groups.map(({ s, items }) => (
             <section key={s.id}>
-              <h2 className="mb-1 flex items-center gap-2.5 text-xl"><StatusMark status={s.status} /><Link className="hover:underline" href={`/server?id=${s.id}`}>{s.name}</Link></h2>
+              <h2 className="mb-1 flex items-center gap-2.5 text-xl"><StatusMark status={serverStatus(s)} label={serverText(s)} /><Link className="hover:underline" href={`/server?id=${s.id}`}>{s.name}</Link></h2>
               <p className="mb-4 text-soft">{s.status === "down" ? "Server neodpovídá, tohle je poslední známý stav." : s.host?.control ? "Ovládání je povolené." : "Jen pro čtení. Ovládání povolíte v nastavení agenta proměnnou NODEPULSE_DOCKER_CONTROL=true."}</p>
               <ContainerList server={s} items={items} />
             </section>

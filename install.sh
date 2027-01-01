@@ -62,12 +62,51 @@ engine() {
   if [ "$privileged" = yes ]; then as_root docker "$@"; else docker "$@"; fi
 }
 
+set_access() {
+  [ -f compose.override.yaml ] && grep -qx "COMPOSE_PROJECT_NAME=$project" .env &&
+    grep -qx "NODEPULSE_PORT=$port" .env &&
+    grep -Eq '^NODEPULSE_BIND=(127\.0\.0\.1|0\.0\.0\.0)$' .env ||
+    fail "Neznámá konfigurace v $dir. Nic jsem nezměnil."
+  bind=127.0.0.1
+  if [ "$mode" = --public ]; then
+    bind=0.0.0.0
+    engine compose exec -T server wget -qO- http://127.0.0.1:8080/api/session |
+      grep -q '"setupRequired":false' || fail "Nejdřív spusťte server a vytvořte účet správce."
+  fi
+  cp .env "$tmp/old"
+  sed "s/^NODEPULSE_BIND=.*/NODEPULSE_BIND=$bind/" "$tmp/old" > .env
+  if ! engine compose up -d --no-build --no-deps --wait --wait-timeout 90 server ||
+     ! curl --noproxy '*' -fsS --max-time 5 "http://127.0.0.1:$port/healthz" >/dev/null; then
+    cp "$tmp/old" .env
+    engine compose up -d --no-build --no-deps server
+    fail "Změna se nezdařila, obnovil jsem původní konfiguraci."
+  fi
+  if [ "$mode" = --public ]; then
+    echo "Veřejný režim: http://VEREJNA_IP:$port (všechna IPv4 rozhraní)."
+    echo "HTTP není šifrované. Pro přihlášení přes internet použijte HTTPS."
+    echo "Pokud spojení nefunguje, zkontrolujte příchozí TCP $port u poskytovatele."
+  else
+    echo "Pouze místní přístup: http://localhost:$port"
+  fi
+}
+
 main() {
+  mode=${1:-install}
+  case "$mode" in install|--public|--local) ;; *) fail "Použijte --public nebo --local." ;; esac
+  unset NODEPULSE_PORT NODEPULSE_BIND COMPOSE_FILE COMPOSE_PROJECT_NAME
   port=8091
   dir="${NODEPULSE_DIR:-$HOME/nodepulse}"
   project=nodepulse8091
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
+  if [ "$mode" != install ] && [ -f "$dir/.env" ]; then
+    cd "$dir"
+    privileged=no
+    if ! docker info >/dev/null 2>&1; then privileged=yes; fi
+    set_access
+    return
+  fi
+  [ "$mode" != --local ] || fail "Instalace nenalezena v $dir."
   prepare
   [ ! -e "$dir" ] || fail "Cíl $dir už existuje. Pro jiný adresář nastavte NODEPULSE_DIR."
   used=$(engine ps -aq --filter "label=com.docker.compose.project=$project")
@@ -103,6 +142,7 @@ YAML
     curl --noproxy '*' -fsS --max-time 15 -H 'Content-Type: application/json' --data-binary @- "http://127.0.0.1:$port/api/setup" -o /dev/null
   printf 'Hotovo. http://localhost:%s\nUživatel: admin\nHeslo: %s\nHeslo si uložte. Znovu se nezobrazí.\n' "$port" "$password"
   echo "Soubory: $dir"
+  if [ "$mode" = --public ]; then set_access; return; fi
   echo "Pro přístup z jiného počítače použijte ssh -L 8091:127.0.0.1:8091 uzivatel@server"
 }
 main "$@"

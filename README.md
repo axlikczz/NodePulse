@@ -27,7 +27,23 @@ curl -fsSL https://node4.axhost.eu/setup.sh | sh
 
 > Agent má přístup k Docker socketu i souborům hostitele. Pokud chcete jen dashboard, nahraďte poslední `sh` v příkazu výrazem `NODEPULSE_AGENT=false sh`.
 
-**Na vzdáleném VPS** je port 8091 dostupný jen lokálně. Z vlastního počítače otevřete tunel příkazem `ssh -L 8091:127.0.0.1:8091 uzivatel@server`. Pro trvalou veřejnou adresu nastavte [HTTPS](#vzdálený-přístup-přes-https).
+### Přístup přes veřejnou IP
+
+Na novém VPS i u stávající instalace z tohoto skriptu použijte pod stejným uživatelem jeden příkaz.
+
+```sh
+curl -fsSL https://node4.axhost.eu/setup.sh | sh -s -- --public
+```
+
+Otevřete `http://VEREJNA_IP:8091`. Skript nejprve ověří, že existuje správce, a potom zpřístupní port na všech IPv4 rozhraních. Stávající heslo i data zůstanou zachované. U poskytovatele VPS musí být povolený příchozí TCP port 8091. Za routerem je potřeba přesměrování portu.
+
+> HTTP přenáší heslo i relaci bez šifrování. Pro trvalý provoz použijte HTTPS a vraťte server do místního režimu.
+
+```sh
+curl -fsSL https://node4.axhost.eu/setup.sh | sh -s -- --local
+```
+
+**V místním režimu** je port 8091 dostupný jen lokálně. Z vlastního počítače otevřete tunel příkazem `ssh -L 8091:127.0.0.1:8091 uzivatel@server`. Pro trvalou veřejnou adresu nastavte [HTTPS](#vzdálený-přístup-přes-https).
 
 <img src="docs/prehled.jpg" alt="Přehled serverů a monitorů na společné časové ose">
 

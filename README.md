@@ -11,11 +11,25 @@ Když něco spadne, napíše vám na Discord nebo Telegram.
 
 [Spuštění](#spuštění) &nbsp;•&nbsp; [Přidání serveru](#přidání-dalšího-serveru) &nbsp;•&nbsp; [Nastavení](#nastavení) &nbsp;•&nbsp; [Bezpečnost](#bezpečnost)
 
-<br>
-
-<img src="docs/prehled.jpg" alt="Přehled se třemi servery a třemi monitory na společné časové ose">
-
 </div>
+
+## Spuštění
+
+Na Ubuntu nebo Debianu spusťte v terminálu jeden příkaz.
+
+```sh
+curl -fsSL https://node4.axhost.eu/setup.sh | sh
+```
+
+**Otevřete [localhost:8091](http://localhost:8091)** a přihlaste se jako `admin`. Náhodné heslo se zobrazí v terminálu po dokončení instalace. Uložte si ho.
+
+[Instalátor](install.sh) doplní chybějící Docker, Compose, Buildx a další závislosti, stáhne zdrojový kód do `~/nodepulse`, sestaví server i agenta a ověří jejich spuštění. Potřebujete internet, `curl` a pro instalaci balíčků práva správce. Při prvním spuštění může systém požádat o heslo k sudo.
+
+> Agent má přístup k Docker socketu i souborům hostitele. Pokud chcete jen dashboard, nahraďte poslední `sh` v příkazu výrazem `NODEPULSE_AGENT=false sh`.
+
+**Na vzdáleném VPS** je port 8091 dostupný jen lokálně. Z vlastního počítače otevřete tunel příkazem `ssh -L 8091:127.0.0.1:8091 uzivatel@server`. Pro trvalou veřejnou adresu nastavte [HTTPS](#vzdálený-přístup-přes-https).
+
+<img src="docs/prehled.jpg" alt="Přehled serverů a monitorů na společné časové ose">
 
 Vlny v pozadí nejsou ozdoba: každá je skutečná zátěž procesoru jednoho z vašich serverů.
 Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl ve chvíli, kdy serveru došel výkon.
@@ -37,19 +51,21 @@ Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl v
 | **Status stránky** | Veřejná adresa pro zákazníky nebo hráče, bez interních adres |
 | **Zařízení** | Ovládání z počítače i mobilu, agent i pro Raspberry Pi |
 
-## Spuštění
+## Správa instalace
 
-### Instalace jedním příkazem na portu 8091
+Ve složce `~/nodepulse` můžete spustit následující příkazy. Pokud Docker vyžaduje oprávnění správce, použijte `sudo`.
 
-Na Linuxu s Docker Compose, curl a tar spusťte následující příkaz. Výchozí agent čte souborový systém hostitele a má přístup k Docker socketu. Pro instalaci bez agenta nahraďte poslední `sh` výrazem `NODEPULSE_AGENT=false sh`.
+| Úloha | Příkaz |
+|---|---|
+| Ověřit stav | `docker compose ps` |
+| Sledovat logy | `docker compose logs -f --tail 50` |
+| Restartovat | `docker compose restart` |
+| Zastavit | `docker compose stop` |
+| Znovu spustit | `docker compose up -d` |
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/axlikczz/NodePulse/main/install.sh | sh
-```
+Instalátor nepřepisuje existující instalaci. Databáze je uložená v Docker svazku. Příkaz `docker compose down -v` odstraní i data.
 
-Skript stáhne projekt do `~/nodepulse`, sestaví kontejnery a ověří dostupnost na http://localhost:8091. Existující složku nepřepíše. Pro vzdálený VPS použijte `ssh -L 8091:127.0.0.1:8091 uzivatel@server` a otevřete tuto adresu na svém počítači. Pro veřejný přístup nastavte HTTPS proxy na port 8091. Skript pro připojení samotného agenta najdete v `deploy/install.sh`.
-
-### Ruční spuštění na portu 8080
+### Ruční spuštění ze zdrojového kódu
 
 Potřebujete [Docker](https://docs.docker.com/get-docker/) s Compose. Stáhněte si tento repozitář a v jeho složce spusťte:
 
@@ -65,13 +81,7 @@ Počítač, na kterém NodePulse běží, se v přehledu objeví sám jako „Te
 
 ### Vzdálený přístup přes HTTPS
 
-Výchozí port je dostupný jen na místním počítači. Na VPS nastavte v souboru `.env` hodnotu `NODEPULSE_PORT=8083`. K první registraci použijte SSH tunel z počítače správce.
-
-```sh
-ssh -L 8083:127.0.0.1:8083 uzivatel@vps
-```
-
-Otevřete http://127.0.0.1:8083 a vytvořte účet. Potom vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s platným certifikátem pro vaši doménu. Před načtením změn ověřte konfiguraci pomocí `nginx -t`. Přihlaste se přes veřejnou HTTPS adresu, aby ji používal i instalační příkaz pro další servery.
+Vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s platným certifikátem pro svou doménu. U automatické instalace změňte v `proxy_pass` port 8083 na **8091**, u ruční instalace na **8080**. Před načtením změn ověřte konfiguraci pomocí `nginx -t`. Přihlaste se přes veřejnou HTTPS adresu, aby ji používal i instalační příkaz pro další servery.
 
 ## Ukázky
 

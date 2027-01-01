@@ -9,7 +9,7 @@ import { Incidents } from "@/components/Incidents";
 import { Key, Lane, nearest, Plot, Timeline, useAxis, type Series } from "@/components/Timeline";
 import { Confirm, Dialog, Empty, Field, Form, PageHead, ranges, Segmented, StatusMark, useToast } from "@/components/ui";
 import { api, type Incident, type Point, type Range, type Server } from "@/lib/api";
-import { bytes, dateTime, degrees, duration, percent, plural, rate, statusText, uptime } from "@/lib/format";
+import { bytes, dateTime, degrees, duration, percent, plural, rate, serverStatus, serverText, uptime } from "@/lib/format";
 import { useLive, useTimeline } from "@/lib/live";
 
 export default function Page() {
@@ -56,7 +56,7 @@ function View({ s, outages, items }: { s: Server; outages: Incident[]; items: im
   ];
   return (
     <>
-      <PageHead title={s.name} lead={<span className="inline-flex items-center gap-2"><StatusMark status={s.status} />{statusText[s.status]}{s.status === "down" && `, naposledy se ozval ${dateTime(s.lastSeen)}`}</span>}>
+      <PageHead title={s.name} lead={<span className="inline-flex items-center gap-2"><StatusMark status={serverStatus(s)} label={serverText(s)} />{serverText(s)}{s.status === "down" && `, naposledy se ozval ${dateTime(s.lastSeen)}`}</span>}>
         <button className="btn btn-quiet" onClick={() => { setName(s.name); setDialog("rename"); }}>Přejmenovat</button>
         {!s.local && <button className="btn btn-quiet" onClick={() => { setToken(""); setDialog("token"); }}>{s.status === "pending" ? "Připojit" : "Znovu připojit"}</button>}
         <button className="btn btn-quiet" onClick={() => setDialog("delete")}>Smazat</button>

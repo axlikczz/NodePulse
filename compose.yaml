@@ -12,6 +12,7 @@ services:
       TZ: ${TZ:-Europe/Prague}
       NODEPULSE_RETENTION_DAYS: ${NODEPULSE_RETENTION_DAYS:-30}
       NODEPULSE_OFFLINE_AFTER: ${NODEPULSE_OFFLINE_AFTER:-30}
+      NODEPULSE_DISK_LIMIT: ${NODEPULSE_DISK_LIMIT:-90}
       NODEPULSE_LOCAL_TOKEN_FILE: /run/nodepulse/token
     volumes:
       - data:/data

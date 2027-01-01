@@ -28,10 +28,10 @@ func env(key, def string) string {
 	return def
 }
 
-func envInt(key string, def int) int {
+func envInt(key string, def, least int) int {
 	if v := os.Getenv(key); v != "" {
 		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 {
+		if err != nil || n < least {
 			slog.Error("neplatné číslo v nastavení", "proměnná", key, "hodnota", v)
 			os.Exit(2)
 		}
@@ -78,8 +78,9 @@ func run(addr string) error {
 		LocalTokenFile: os.Getenv("NODEPULSE_LOCAL_TOKEN_FILE"),
 		TelegramAPI:    os.Getenv("NODEPULSE_TELEGRAM_API"),
 		Version:        version,
-		OfflineAfter:   time.Duration(envInt("NODEPULSE_OFFLINE_AFTER", 30)) * time.Second,
-		Retention:      time.Duration(envInt("NODEPULSE_RETENTION_DAYS", 30)) * 24 * time.Hour,
+		OfflineAfter:   time.Duration(envInt("NODEPULSE_OFFLINE_AFTER", 30, 1)) * time.Second,
+		DiskLimit:      float64(envInt("NODEPULSE_DISK_LIMIT", 90, 0)),
+		Retention:      time.Duration(envInt("NODEPULSE_RETENTION_DAYS", 30, 1)) * 24 * time.Hour,
 	}, st)
 	if err != nil {
 		return err

@@ -45,7 +45,7 @@ curl -fsSL https://node4.axhost.eu/setup.sh | sh -s -- --local
 
 **V místním režimu** je port 8091 dostupný jen lokálně. Z vlastního počítače otevřete tunel příkazem `ssh -L 8091:127.0.0.1:8091 uzivatel@server`. Pro trvalou veřejnou adresu nastavte [HTTPS](#vzdálený-přístup-přes-https).
 
-<img src="docs/prehled.jpg" alt="Přehled serverů a monitorů na společné časové ose">
+<img src="docs/prehled.jpg" alt="Přehled serverů a monitorů na společné časové ose, nahoře certifikát, který brzy vyprší">
 
 Vlny v pozadí nejsou ozdoba: každá je skutečná zátěž procesoru jednoho z vašich serverů.
 Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl ve chvíli, kdy serveru došel výkon.
@@ -56,14 +56,15 @@ Všechny řádky sdílejí stejný čas, takže hned vidíte, jestli web spadl v
 
 | | |
 |---|---|
-| **Přehled** | Vyhledávání podle názvu, hostitele nebo adresy a filtrování podle stavu |
+| **Přehled** | Vyhledávání podle názvu, hostitele nebo adresy a filtrování podle stavu, problémy jsou vždy nahoře |
 | **Výpadky** | Export událostí z Upozornění do CSV s časy v UTC |
 | **Servery** | Procesor, paměť, disky, síť a teplota živě, historie až 30 dní |
 | **Docker** | Stav, CPU a RAM kontejnerů, po povolení i spuštění, zastavení a restart |
 | **Weby a API** | Stavový kód, hledaný text na stránce a doba odpovědi |
+| **Plný disk** | Upozornění, když na serveru dochází místo |
 | **Certifikáty** | Upozornění předem, než certifikát vyprší |
 | **Minecraft** | Dostupnost, odezva a počet hráčů (Java Edition) |
-| **Upozornění** | Discord a Telegram, při výpadku i po obnovení |
+| **Upozornění** | Discord a Telegram, při výpadku, po obnovení, při plném disku a před koncem certifikátu |
 | **Status stránky** | Veřejná adresa pro zákazníky nebo hráče, bez interních adres |
 | **Zařízení** | Ovládání z počítače i mobilu, agent i pro Raspberry Pi |
 
@@ -78,6 +79,14 @@ Ve složce `~/nodepulse` můžete spustit následující příkazy. Pokud Docker
 | Restartovat | `docker compose restart` |
 | Zastavit | `docker compose stop` |
 | Znovu spustit | `docker compose up -d` |
+
+### Aktualizace
+
+Stáhne novou verzi do stejné složky a znovu ji sestaví. Nastavení, účet i historie zůstanou.
+
+```bash
+cd ~/nodepulse && curl -fsSL https://codeload.github.com/axlikczz/NodePulse/tar.gz/refs/heads/main | tar -xz --strip-components=1 && docker compose up -d --build
+```
 
 Instalátor nepřepisuje existující instalaci. Databáze je uložená v Docker svazku. Příkaz `docker compose down -v` odstraní i data.
 
@@ -97,7 +106,7 @@ Počítač, na kterém NodePulse běží, se v přehledu objeví sám jako „Te
 
 ### Vzdálený přístup přes HTTPS
 
-Vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s platným certifikátem pro svou doménu. U automatické instalace změňte v `proxy_pass` port 8083 na **8091**, u ruční instalace na **8080**. Před načtením změn ověřte konfiguraci pomocí `nginx -t`. Přihlaste se přes veřejnou HTTPS adresu, aby ji používal i instalační příkaz pro další servery.
+Vložte [konfiguraci Nginx](deploy/nginx-location.conf) do bloku `server` s platným certifikátem pro svou doménu. Počítá s automatickou instalací na portu 8091, u ruční instalace změňte port v `proxy_pass` na **8080**. Před načtením změn ověřte konfiguraci pomocí `nginx -t`. Přihlaste se přes veřejnou HTTPS adresu, aby ji používal i instalační příkaz pro další servery.
 
 ## Ukázky
 
@@ -158,6 +167,7 @@ Všechno je nepovinné. Zkopírujte `.env.example` do `.env`, upravte ho a znovu
 | `TZ` | `Europe/Prague` | Časové pásmo upozornění a denní dostupnosti |
 | `NODEPULSE_RETENTION_DAYS` | `30` | Kolik dní uchovávat podrobnou historii |
 | `NODEPULSE_OFFLINE_AFTER` | `30` | Po kolika sekundách ticha je server nedostupný |
+| `NODEPULSE_DISK_LIMIT` | `90` | Od kolika procent zaplnění disku upozornit, `0` upozornění vypne |
 | `NODEPULSE_DOCKER_CONTROL` | `false` | Ovládání kontejnerů na tomto stroji |
 | `POSTGRES_PASSWORD` | | Heslo databáze, jen pro PostgreSQL |
 

@@ -5,7 +5,7 @@ import { ApiError, message, type Status } from "@/lib/api";
 import { statusText } from "@/lib/format";
 
 /** State is told by shape and text as well as by colour. */
-export function StatusMark({ status, size = 14 }: { status: Status; size?: number }) {
+export function StatusMark({ status, size = 14, label = statusText[status] }: { status: Status; size?: number; label?: string }) {
   const shape = {
     up: <circle cx="7" cy="7" r="5" className="fill-good" />,
     warn: <path d="M7 1.5 13 12.5H1Z" className="fill-warn stroke-warn" strokeWidth="1" strokeLinejoin="round" />,
@@ -13,7 +13,7 @@ export function StatusMark({ status, size = 14 }: { status: Status; size?: numbe
     paused: <path d="M4.5 3v8m5-8v8" className="stroke-faint" strokeWidth="2.5" strokeLinecap="round" />,
     pending: <circle cx="7" cy="7" r="4.5" className="fill-none stroke-faint" strokeWidth="2" strokeDasharray="3 2.6" />,
   }[status];
-  return <svg width={size} height={size} viewBox="0 0 14 14" role="img" aria-label={statusText[status]} className="shrink-0">{shape}</svg>;
+  return <svg width={size} height={size} viewBox="0 0 14 14" role="img" aria-label={label} className="shrink-0 overflow-visible">{shape}</svg>;
 }
 
 export function PageHead({ title, children, lead }: { title: string; lead?: React.ReactNode; children?: React.ReactNode }) {

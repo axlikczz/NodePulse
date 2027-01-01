@@ -37,7 +37,7 @@ LABEL nodepulse.role=server
 RUN adduser -D -H -u 10001 nodepulse && mkdir -p /data /run/nodepulse && chown nodepulse /data /run/nodepulse
 COPY --from=go /out/nodepulse /usr/local/bin/nodepulse
 COPY --from=go /out/agent /app/agent
-COPY deploy/install.sh /app/agent/install.sh
+COPY --chmod=0644 deploy/install.sh /app/agent/install.sh
 COPY --from=web /web/out /app/web
 ENV NODEPULSE_WEB_DIR=/app/web NODEPULSE_AGENT_DIR=/app/agent DATABASE_URL=/data/nodepulse.db
 USER nodepulse

@@ -12,6 +12,7 @@ export type Metrics = {
 };
 export type Server = {
   local?: boolean;
+  fullDisks?: string[];
   id: string; name: string; createdAt: number; lastSeen: number; status: Status;
   host: Host | null; last: Metrics | null; uptime: number | null; containers: number; running: number;
 };

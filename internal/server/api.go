@@ -56,7 +56,7 @@ func (a *App) timeline(w http.ResponseWriter, r *http.Request) {
 	rng := r.URL.Query().Get("range")
 	sp, ok := spans[rng]
 	if !ok {
-		fail(w, 400, "Neznámé období.")
+		fail(w, 400, "Unknown time range.")
 		return
 	}
 	only := r.URL.Query().Get("id")
@@ -121,7 +121,7 @@ func (a *App) listServers(w http.ResponseWriter, r *http.Request) {
 func readName(w http.ResponseWriter, name string) (string, bool) {
 	name = strings.TrimSpace(name)
 	if name == "" || len([]rune(name)) > 80 {
-		fail(w, 400, "Zadejte název do 80 znaků.")
+		fail(w, 400, "Enter a name of up to 80 characters.")
 		return "", false
 	}
 	return name, true
@@ -182,7 +182,7 @@ func (a *App) deleteServer(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) rotateToken(w http.ResponseWriter, r *http.Request) {
 	if a.localID != "" && r.PathValue("id") == a.localID {
-		fail(w, 409, "Token místního agenta spravuje Docker Compose.")
+		fail(w, 409, "The local agent token is managed by Docker Compose.")
 		return
 	}
 	tok := randomToken()
@@ -201,7 +201,7 @@ func (a *App) listContainers(w http.ResponseWriter, r *http.Request) {
 func (a *App) containerAction(w http.ResponseWriter, r *http.Request) {
 	action := r.PathValue("action")
 	if !protocol.ValidAction(action) {
-		fail(w, 400, "Neznámá akce.")
+		fail(w, 400, "Unknown action.")
 		return
 	}
 	err := a.hub.Command(r.Context(), r.PathValue("id"), r.PathValue("container"), action)
@@ -210,7 +210,7 @@ func (a *App) containerAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		fail(w, http.StatusBadGateway, "Akce se nepovedla: "+err.Error()+".")
+		fail(w, http.StatusBadGateway, "The action failed: "+err.Error()+".")
 		return
 	}
 	reply(w, map[string]any{})
@@ -234,23 +234,23 @@ func (a *App) listMonitors(w http.ResponseWriter, r *http.Request) {
 func validateMonitor(m *store.Monitor) string {
 	m.Name, m.Target, m.Expected = strings.TrimSpace(m.Name), strings.TrimSpace(m.Target), strings.TrimSpace(m.Expected)
 	if m.Name == "" || len([]rune(m.Name)) > 80 {
-		return "Zadejte název do 80 znaků."
+		return "Enter a name of up to 80 characters."
 	}
 	switch m.Kind {
 	case checks.KindHTTP:
 		u, err := url.Parse(m.Target)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-			return "Adresa musí začínat http:// nebo https://."
+			return "The address must start with http:// or https://."
 		}
 		if m.Expected == "" {
 			m.Expected = "200-299"
 		}
 		if _, err := checks.ParseStatus(m.Expected); err != nil {
-			return "Stavové kódy zadejte jako 200-299 nebo 200,401."
+			return "Enter status codes like 200-299 or 200,401."
 		}
 	case checks.KindTLS, checks.KindMinecraft:
 		if _, _, err := checks.HostPort(m.Target); err != nil {
-			return "Adresu zadejte bez https://, například example.com nebo example.com:25565."
+			return "Enter the address without https://, for example example.com or example.com:25565."
 		}
 		m.Expected, m.Keyword = "", ""
 	default:
@@ -258,13 +258,13 @@ func validateMonitor(m *store.Monitor) string {
 	}
 	switch {
 	case m.Interval < 20 || m.Interval > 86400:
-		return "Interval musí být 20 sekund až 24 hodin."
+		return "The interval must be between 20 seconds and 24 hours."
 	case m.Timeout < 1 || m.Timeout > 60 || m.Timeout > m.Interval:
-		return "Časový limit musí být 1 až 60 sekund a ne delší než interval."
+		return "The timeout must be 1 to 60 seconds and no longer than the interval."
 	case m.Retries < 0 || m.Retries > 10:
-		return "Počet opakování musí být 0 až 10."
+		return "The number of retries must be 0 to 10."
 	case m.CertDays < 0 || m.CertDays > 365:
-		return "Upozornění na certifikát nastavte na 0 až 365 dní."
+		return "Set the certificate warning to 0 to 365 days."
 	}
 	return ""
 }
@@ -374,7 +374,7 @@ func (a *App) deleteMonitor(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) checkNow(w http.ResponseWriter, r *http.Request) {
 	if !a.runner.Trigger(r.PathValue("id")) {
-		fail(w, http.StatusConflict, "Monitor je pozastavený. Nejdřív ho spusťte.")
+		fail(w, http.StatusConflict, "The monitor is paused. Resume it first.")
 		return
 	}
 	reply(w, map[string]any{})
@@ -431,21 +431,21 @@ func (a *App) saveChannel(w http.ResponseWriter, r *http.Request) {
 	case "discord":
 		u, err := url.Parse(c.Secret)
 		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-			fail(w, 400, "Vložte celou adresu webhooku z Discordu, začíná https://.")
+			fail(w, 400, "Paste the full Discord webhook URL, it starts with https://.")
 			return
 		}
 		c.ChatID = ""
 	case "telegram":
 		if !telegramToken.MatchString(c.Secret) {
-			fail(w, 400, "Token bota má tvar 123456:ABC… a dostanete ho od @BotFather.")
+			fail(w, 400, "A bot token looks like 123456:ABC… and you get it from @BotFather.")
 			return
 		}
 		if c.ChatID == "" {
-			fail(w, 400, "Zadejte ID chatu, do kterého má bot psát.")
+			fail(w, 400, "Enter the ID of the chat the bot should write to.")
 			return
 		}
 	default:
-		fail(w, 400, "Vyberte Discord nebo Telegram.")
+		fail(w, 400, "Choose Discord or Telegram.")
 		return
 	}
 	if err := a.st.SaveChannel(c); err != nil {
@@ -472,7 +472,7 @@ func (a *App) testChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.notifier.Test(r.Context(), c); err != nil {
-		fail(w, http.StatusBadGateway, "Zprávu se nepodařilo odeslat: "+err.Error()+".")
+		fail(w, http.StatusBadGateway, "The message could not be sent: "+err.Error()+".")
 		return
 	}
 	reply(w, map[string]any{})
@@ -502,11 +502,11 @@ func (a *App) savePage(w http.ResponseWriter, r *http.Request) {
 	}
 	p.Title, p.Description = title, strings.TrimSpace(p.Description)
 	if len(p.Slug) > 60 || !slugPattern.MatchString(p.Slug) {
-		fail(w, 400, "V adrese použijte malá písmena bez diakritiky, číslice a pomlčky.")
+		fail(w, 400, "Use lowercase letters without accents, digits and hyphens in the address.")
 		return
 	}
 	if len([]rune(p.Description)) > 500 {
-		fail(w, 400, "Popis může mít nejvýš 500 znaků.")
+		fail(w, 400, "The description can have at most 500 characters.")
 		return
 	}
 	pages, err := a.st.StatusPages()
@@ -521,7 +521,7 @@ func (a *App) savePage(w http.ResponseWriter, r *http.Request) {
 		if o.ID == id {
 			found, p.ID, p.CreatedAt = true, o.ID, o.CreatedAt
 		} else if o.Slug == p.Slug {
-			fail(w, http.StatusConflict, "Tuto adresu už používá jiná status stránka.")
+			fail(w, http.StatusConflict, "Another status page already uses this address.")
 			return
 		}
 	}
@@ -538,7 +538,7 @@ func (a *App) savePage(w http.ResponseWriter, r *http.Request) {
 		}
 		label := strings.TrimSpace(it.Label)
 		if !exists || seen[it.ID] || label == "" || len([]rune(label)) > 80 {
-			fail(w, 400, "Každá položka musí existovat, být na stránce jen jednou a mít název do 80 znaků.")
+			fail(w, 400, "Every item must exist, appear only once and have a name of up to 80 characters.")
 			return
 		}
 		seen[it.ID], p.Items[i].Label = true, label
@@ -631,7 +631,7 @@ func (a *App) publicStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := a.buildPage(slug, now)
 	if errors.Is(err, store.ErrNotFound) {
-		fail(w, http.StatusNotFound, "Tato status stránka neexistuje.")
+		fail(w, http.StatusNotFound, "This status page does not exist.")
 		return
 	}
 	if err != nil {
@@ -693,7 +693,7 @@ var agentFile = regexp.MustCompile(`^nodepulse-agent-linux-(amd64|arm64|armv7)$`
 func (a *App) download(w http.ResponseWriter, r *http.Request) {
 	f := r.PathValue("file")
 	if !agentFile.MatchString(f) {
-		fail(w, http.StatusNotFound, "Takový soubor tu není.")
+		fail(w, http.StatusNotFound, "There is no such file.")
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")

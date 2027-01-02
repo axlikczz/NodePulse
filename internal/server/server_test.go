@@ -85,7 +85,7 @@ func waitFor(t *testing.T, what string, fn func() bool) {
 	t.Fatal("timeout:", what)
 }
 
-var admin = map[string]string{"username": "admin", "password": "dlouhé heslo"}
+var admin = map[string]string{"username": "admin", "password": "a long password"}
 
 func TestAuth(t *testing.T) {
 	_, c, anon := setup(t, time.Minute)
@@ -97,7 +97,7 @@ func TestAuth(t *testing.T) {
 	if code := anon.do("POST", "/api/servers/x/containers/y/stop", nil, nil); code != 401 {
 		t.Error(code)
 	}
-	if code := c.do("POST", "/api/setup", map[string]string{"username": "admin", "password": "krátké"}, nil); code != 400 {
+	if code := c.do("POST", "/api/setup", map[string]string{"username": "admin", "password": "short"}, nil); code != 400 {
 		t.Error("short password", code)
 	}
 	c.ok("POST", "/api/setup", admin, nil)
@@ -257,7 +257,7 @@ func TestMonitorAlertsAndStatusPage(t *testing.T) {
 	broken.Store(true)
 	c.ok("POST", "/api/monitors/"+m.ID+"/check", nil, nil)
 	waitFor(t, "down", func() bool { return status() == "down" })
-	if s := <-sent; !strings.Contains(s, "Výpadek: Web") || !strings.Contains(s, "503") {
+	if s := <-sent; !strings.Contains(s, "Outage: Web") || !strings.Contains(s, "503") {
 		t.Fatal(s)
 	}
 	c.ok("POST", "/api/monitors/"+m.ID+"/check", nil, nil)
@@ -277,7 +277,7 @@ func TestMonitorAlertsAndStatusPage(t *testing.T) {
 
 	broken.Store(false)
 	c.ok("POST", "/api/monitors/"+m.ID+"/check", nil, nil)
-	if s := <-sent; !strings.Contains(s, "Obnoveno: Web") {
+	if s := <-sent; !strings.Contains(s, "Recovered: Web") {
 		t.Fatal(s)
 	}
 	if len(sent) != 0 {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 	"time"
 
 	"nodepulse/internal/alert"
@@ -32,12 +31,12 @@ func checkDisks(name string, prev []string, disks []protocol.Disk, limit float64
 		case p >= limit:
 			full = append(full, d.Mount)
 			if !was {
-				msgs = append(msgs, alert.Message{Title: "Dochází místo na disku: " + name, Body: fmt.Sprintf("Disk %s je zaplněný z %.0f %%, zbývá %s.", d.Mount, p, czBytes(d.Total-min(d.Used, d.Total))), Color: alert.ColorWarn, At: now})
+				msgs = append(msgs, alert.Message{Title: "Running out of disk space: " + name, Body: fmt.Sprintf("Disk %s is %.0f%% full, %s left.", d.Mount, p, formatBytes(d.Total-min(d.Used, d.Total))), Color: alert.ColorWarn, At: now})
 			}
 		case was && p > limit-diskRelief:
 			full = append(full, d.Mount)
 		case was:
-			msgs = append(msgs, alert.Message{Title: "Na disku je zase místo: " + name, Body: fmt.Sprintf("Disk %s je zaplněný z %.0f %%.", d.Mount, p), Color: alert.ColorUp, At: now})
+			msgs = append(msgs, alert.Message{Title: "Disk space is back: " + name, Body: fmt.Sprintf("Disk %s is %.0f%% full.", d.Mount, p), Color: alert.ColorUp, At: now})
 		}
 	}
 	slices.Sort(full)
@@ -52,7 +51,7 @@ func (h *Hub) loadFullDisks(id string) ([]string, error) {
 	}
 	var full []string
 	if err := json.Unmarshal([]byte(v), &full); err != nil {
-		slog.Warn("stav disků nejde přečíst", "chyba", err)
+		slog.Warn("cannot read the disk state", "error", err)
 		return nil, nil
 	}
 	return full, nil
@@ -61,11 +60,11 @@ func (h *Hub) loadFullDisks(id string) ([]string, error) {
 func (h *Hub) saveFullDisks(id string, full []string) {
 	b, _ := json.Marshal(full)
 	if err := h.st.SetSetting(fullDisksKey(id), string(b)); err != nil {
-		slog.Error("uložení stavu disků", "chyba", err)
+		slog.Error("saving the disk state", "error", err)
 	}
 }
 
-func czBytes(n uint64) string {
+func formatBytes(n uint64) string {
 	v, unit := float64(n)/(1<<20), "MB"
 	for _, next := range []string{"GB", "TB"} {
 		if v < 1024 {
@@ -73,5 +72,5 @@ func czBytes(n uint64) string {
 		}
 		v, unit = v/1024, next
 	}
-	return strings.Replace(fmt.Sprintf("%.1f %s", v, unit), ".", ",", 1)
+	return fmt.Sprintf("%.1f %s", v, unit)
 }

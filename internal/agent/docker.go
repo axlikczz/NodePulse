@@ -203,7 +203,7 @@ func (d *Docker) forget(live []apiContainer) {
 // Action starts, stops or restarts a container.
 func (d *Docker) Action(ctx context.Context, id, action string) error {
 	if !protocol.ValidAction(action) || !containerID.MatchString(id) {
-		return errors.New("neplatný příkaz")
+		return errors.New("invalid command")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
@@ -214,10 +214,10 @@ func (d *Docker) Action(ctx context.Context, id, action string) error {
 	for _, c := range raw {
 		if c.ID == id {
 			if c.Labels[roleLabel] != "" {
-				return errors.New("vlastní kontejnery NodePulse odsud ovládat nejde")
+				return errors.New("NodePulse's own containers cannot be controlled from here")
 			}
 			return d.do(ctx, "POST", "/containers/"+id+"/"+action, nil)
 		}
 	}
-	return errors.New("kontejner už neexistuje")
+	return errors.New("the container no longer exists")
 }

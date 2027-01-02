@@ -28,11 +28,11 @@ export default function Overview() {
   const tl = useTimeline(range);
   const [query, setQuery] = useState("");
   const [state, setState] = useState("");
-  const term = query.trim().toLocaleLowerCase("cs");
+  const term = query.trim().toLocaleLowerCase("en");
   const matches = (item: Server | Monitor) =>
     (!state || statusOf(item) === state) &&
     [item.name, "target" in item ? item.target : item.host?.hostname].some(
-      (value) => value?.toLocaleLowerCase("cs").includes(term),
+      (value) => value?.toLocaleLowerCase("en").includes(term),
     );
   const visibleServers = servers.filter(matches);
   const visibleMonitors = monitors.filter(matches);
@@ -41,52 +41,52 @@ export default function Overview() {
   const waiting = servers.length + monitors.length > 0 && [...servers, ...monitors].every((x) => x.status === "pending");
   const running = Object.values(containers).flat().filter((c) => c.state === "running").length;
   const watched = [
-    servers.length && plural(servers.length, "server", "servery", "serverů"),
-    monitors.length && plural(monitors.length, "web nebo službu", "weby a služby", "webů a služeb"),
-    running && plural(running, "běžící kontejner", "běžící kontejnery", "běžících kontejnerů"),
+    servers.length && plural(servers.length, "server", "servers"),
+    monitors.length && plural(monitors.length, "website or service", "websites and services"),
+    running && plural(running, "running container", "running containers"),
   ].filter((x) => typeof x === "string");
   const empty = servers.length + monitors.length === 0;
   const expiring = monitors.filter((m) => m.status === "warn").map((m) => m.name);
   const fullDisks = servers.filter((s) => serverStatus(s) === "warn").map((s) => s.name);
-  const title = empty ? "Zatím tu nic není" : down.length > 3 ? `Nefunguje ${plural(down.length, "věc", "věci", "věcí")}` : down.length > 0 ? `${down.length === 1 ? "Nefunguje" : "Nefungují"} ${list(down)}` : waiting ? "Čekám na první data" : fullDisks.length && expiring.length ? "Něco potřebuje pozornost" : fullDisks.length ? "Dochází místo na disku" : expiring.length ? (expiring.length === 1 ? "Brzy vyprší certifikát" : "Brzy vyprší certifikáty") : [...servers, ...monitors].every(x => x.status === "paused") ? "Sledování pozastaveno" : [...servers, ...monitors].some(x => x.status === "pending") ? "Čekám na další data" : "Všechno běží";
+  const title = empty ? "Nothing here yet" : down.length > 3 ? `${plural(down.length, "thing is", "things are")} down` : down.length > 0 ? `${list(down)} ${down.length === 1 ? "is" : "are"} down` : waiting ? "Waiting for the first data" : fullDisks.length && expiring.length ? "Something needs attention" : fullDisks.length ? "Running out of disk space" : expiring.length ? (expiring.length === 1 ? "A certificate expires soon" : "Certificates expire soon") : [...servers, ...monitors].every(x => x.status === "paused") ? "Monitoring paused" : [...servers, ...monitors].some(x => x.status === "pending") ? "Waiting for more data" : "Everything is running";
 
   const ridges = servers.map((s) => (tl.data?.servers[s.id] ?? []).slice(-120).map((p) => Math.min(1, p.cpu / 100 + 0.08))).filter((r) => r.length > 1);
   const beat = servers.reduce((n, s) => n + (s.last?.ts ?? 0), 0);
 
   const actions = <>
-    <button className="btn" onClick={() => setAdd("monitor")}><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="1" y="2" width="18" height="13" rx="2"/><path d="M10 15v3m-4 0h8"/></svg>Přidat monitor</button>
-    <button className="btn btn-main" onClick={() => setAdd("server")}><span aria-hidden className="text-xl">+</span>Přidat server</button>
+    <button className="btn" onClick={() => setAdd("monitor")}><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="1" y="2" width="18" height="13" rx="2"/><path d="M10 15v3m-4 0h8"/></svg>Add monitor</button>
+    <button className="btn btn-main" onClick={() => setAdd("server")}><span aria-hidden className="text-xl">+</span>Add server</button>
   </>;
   return (
     <>
       <div className="overview-hero relative pb-32 sm:pb-36">
       <PixelHorizon ridges={ridges} beat={beat} className="absolute bottom-0 -z-10 h-[246px]" />
 
-      <PageHead title={title} lead={empty ? undefined : `Sledujete ${list(watched)}.${expiring.length ? ` Brzy končí platnost: ${list(expiring)}.` : ""}${fullDisks.length ? ` Téměř plný disk: ${list(fullDisks)}.` : ""}`}>{!empty && actions}</PageHead>
+      <PageHead title={title} lead={empty ? undefined : `You are watching ${list(watched)}.${expiring.length ? ` Expiring soon: ${list(expiring)}.` : ""}${fullDisks.length ? ` Disk almost full: ${list(fullDisks)}.` : ""}`}>{!empty && actions}</PageHead>
       </div>
-      {empty ? <Empty title="Začněte prvním serverem nebo webem" text="Na server nainstalujete malého agenta jedním příkazem. Web, certifikát nebo Minecraft server stačí zadat adresou.">{actions}</Empty> : <>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><Segmented label="Období" value={range} options={ranges} onChange={setRange} />
+      {empty ? <Empty title="Start with your first server or website" text="Install a small agent on a server with one command. For a website, certificate or Minecraft server, just enter its address.">{actions}</Empty> : <>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><Segmented label="Time range" value={range} options={ranges} onChange={setRange} />
           <div className="flex w-full gap-2 sm:w-auto">
             <label className="relative min-w-0 flex-1">
               <svg className="absolute top-3 left-3 text-soft" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden><circle cx="8" cy="8" r="6"/><path d="m13 13 6 6"/></svg>
-              <input type="search" className="field pl-10 sm:max-w-64" aria-label="Hledat server nebo monitor" placeholder="Hledat…" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" className="field pl-10 sm:max-w-64" aria-label="Search servers and monitors" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <select className="field w-auto" aria-label="Stav" value={state} onChange={(e) => setState(e.target.value)}>
-              <option value="">Všechny stavy</option>
-              <option value="up">V provozu</option><option value="down">Výpadek</option>
-              <option value="warn">Varování</option><option value="pending">Čeká na data</option>
-              <option value="paused">Pozastaveno</option>
+            <select className="field w-auto" aria-label="State" value={state} onChange={(e) => setState(e.target.value)}>
+              <option value="">All states</option>
+              <option value="up">Up</option><option value="down">Down</option>
+              <option value="warn">Warning</option><option value="pending">Waiting for data</option>
+              <option value="paused">Paused</option>
             </select>
           </div>
         </div>
-        {tl.error && !tl.data && <p role="alert" className="mb-4">Historii se nepodařilo načíst. Zkusím to znovu, jakmile přijdou nová data.</p>}
+        {tl.error && !tl.data && <p role="alert" className="mb-4">The history could not be loaded. It will be retried when new data arrives.</p>}
         {!visibleServers.length && !visibleMonitors.length ?
-          <Empty title="Žádná shoda" text="Zkuste jiný název, adresu nebo stav.">
-            <button className="btn" onClick={() => { setQuery(""); setState(""); }}>Zrušit filtry</button>
-          </Empty> : <Timeline {...tl} label="Společná časová osa serverů a webů" legend={<>
+          <Empty title="No matches" text="Try another name, address or state.">
+            <button className="btn" onClick={() => { setQuery(""); setState(""); }}>Clear filters</button>
+          </Empty> : <Timeline {...tl} label="Shared timeline of servers and websites" legend={<>
           {visibleServers.length > 0 && <><Key color="var(--color-iris)" kind="area">CPU</Key><Key color="var(--color-aqua)" kind="line">RAM</Key></>}
-          {visibleMonitors.length > 0 && <Key color="#258bff" kind="bar">Doba odpovědi</Key>}
-          <Key color="var(--color-bad)" kind="outage">Výpadek</Key>
+          {visibleMonitors.length > 0 && <Key color="#258bff" kind="bar">Response time</Key>}
+          <Key color="var(--color-bad)" kind="outage">Outage</Key>
         </>}>
           {[...visibleServers, ...visibleMonitors].sort(byUrgency).map((x, i) => {
             const outages = incidents.filter((o) => o.subjectId === x.id);
@@ -118,10 +118,10 @@ function ServerLane({ server: s, points, outages, index }: { index: number; serv
   const at = hover === null ? null : nearest(points, hover, step);
   const live = s.last && s.status === "up" ? { cpu: s.last.cpu, mem: s.last.memTotal ? (s.last.memUsed / s.last.memTotal) * 100 : 0 } : null;
   const v = hover === null ? live : at;
-  const detail = s.status === "down" ? `mlčí ${duration(Date.now() / 1000 - s.lastSeen)}` : s.status === "pending" ? "čeká na agenta" : s.fullDisks?.length ? `dochází místo na ${s.fullDisks[0]}` : s.host?.hostname ?? "";
+  const detail = s.status === "down" ? `silent for ${duration(Date.now() / 1000 - s.lastSeen)}` : s.status === "pending" ? "waiting for the agent" : s.fullDisks?.length ? `running out of space on ${s.fullDisks[0]}` : s.host?.hostname ?? "";
   return (
     <Lane index={index} height={64} outages={outages} name={<Name href={`/server?id=${s.id}`} status={serverStatus(s)} label={serverText(s)} name={s.name} detail={detail} />}
-      value={v ? <><Num label="CPU"><Glide value={v.cpu} format={percent} instant={hover !== null} /></Num><Num label="RAM"><Glide value={v.mem} format={percent} instant={hover !== null} /></Num></> : <span className="text-sm text-faint">{hover !== null ? "bez dat" : s.status === "down" ? "nedostupný" : ""}</span>}>
+      value={v ? <><Num label="CPU"><Glide value={v.cpu} format={percent} instant={hover !== null} /></Num><Num label="RAM"><Glide value={v.mem} format={percent} instant={hover !== null} /></Num></> : <span className="text-sm text-faint">{hover !== null ? "no data" : s.status === "down" ? "unreachable" : ""}</span>}>
       <Plot points={points} series={usage} max={100} live={s.status === "up"} />
     </Lane>
   );
@@ -131,10 +131,10 @@ function MonitorLane({ monitor: m, beats, outages, index }: { index: number; mon
   const { hover, from, to, step } = useAxis();
   const at = hover === null ? null : nearest(beats, hover, Math.max(step, m.interval));
   const game = m.kind === "minecraft" && m.info ? (m.info as MinecraftInfo) : null;
-  let value: React.ReactNode = <span className="text-sm text-faint">{hover !== null ? "bez dat" : ""}</span>;
-  if (at) value = at.latency !== null ? <Num label={at.ok ? "Odpověď" : "S výpadkem"}>{ms(at.latency)}</Num> : <span className="text-sm">bez odpovědi</span>;
+  let value: React.ReactNode = <span className="text-sm text-faint">{hover !== null ? "no data" : ""}</span>;
+  if (at) value = at.latency !== null ? <Num label={at.ok ? "Response" : "Failed"}>{ms(at.latency)}</Num> : <span className="text-sm">no response</span>;
   else if (hover === null && m.status === "down") value = <span className="line-clamp-2 text-sm" title={m.error}>{m.error}</span>;
-  else if (hover === null && (m.status === "up" || m.status === "warn")) value = <><Num label="Odpověď"><Glide value={m.latency} format={ms} /></Num>{game && <Num label="Hráči">{game.online}/{game.max}</Num>}</>;
+  else if (hover === null && (m.status === "up" || m.status === "warn")) value = <><Num label="Response"><Glide value={m.latency} format={ms} /></Num>{game && <Num label="Players">{game.online}/{game.max}</Num>}</>;
   return (
     <Lane index={index} height={48} outages={outages} name={<Name href={`/monitor?id=${m.id}`} status={m.status} name={m.name} detail={m.target.replace(/^https?:\/\//, "").replace(/\/$/, "")} />} value={value}>
       <Beats beats={beats} from={from} to={to} step={step} />

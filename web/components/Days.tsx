@@ -13,7 +13,7 @@ export function Days({ days, label }: { days: Day[]; label: string }) {
   return (
     <div>
       <div
-        role="img" aria-label={`${label}: denní dostupnost, data jsou za ${known} z ${days.length} dní`}
+        role="img" aria-label={`${label}: daily availability, data for ${known} of ${days.length} days`}
         className="grow-bars flex h-9 touch-pan-y gap-[2px]" onPointerLeave={() => setActive(null)}
         onPointerMove={(e) => { const i = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.dataset.day; if (i) setActive(Number(i)); }}
         onPointerDown={(e) => { const i = (e.target as HTMLElement).dataset.day; if (i) setActive(Number(i)); }}
@@ -23,7 +23,7 @@ export function Days({ days, label }: { days: Day[]; label: string }) {
         ))}
       </div>
       <p className="mt-1.5 flex justify-between text-sm text-faint">
-        {day ? <span className="text-ink">{isoDay(day.day)}: {day.uptime === null ? "bez dat" : `dostupnost ${uptime(day.uptime)}`}</span> : <><span><span className="sm:hidden">Před 45 dny</span><span className="max-sm:hidden">Před 90 dny</span></span><span>Dnes</span></>}
+        {day ? <span className="text-ink">{isoDay(day.day)}: {day.uptime === null ? "no data" : `${uptime(day.uptime)} available`}</span> : <><span><span className="sm:hidden">45 days ago</span><span className="max-sm:hidden">90 days ago</span></span><span>Today</span></>}
       </p>
     </div>
   );

@@ -39,7 +39,7 @@ type MonitorView struct {
 func (r *Runner) view(m store.Monitor) MonitorView {
 	up, err := r.st.Uptime(m.ID, daysAgo(30))
 	if err != nil {
-		slog.Error("výpočet dostupnosti", "chyba", err)
+		slog.Error("computing availability", "error", err)
 	}
 	return MonitorView{m, up}
 }
@@ -152,7 +152,7 @@ func (r *Runner) check(ctx context.Context, m *store.Monitor) {
 		r.st.AddDaily(m.ID, now.Format(time.DateOnly), res.OK),
 	} {
 		if err != nil {
-			slog.Error("uložení kontroly", "monitor", m.Name, "chyba", err)
+			slog.Error("saving the check", "monitor", m.Name, "error", err)
 		}
 	}
 	for _, e := range events {
@@ -164,7 +164,7 @@ func (r *Runner) check(ctx context.Context, m *store.Monitor) {
 			closeIncident(r.st, m.ID, m.Name, kindLabel(m.Kind), now, r.notify)
 			r.broadcast("incidents", nil)
 		case alert.CertExpiring:
-			r.notify(alert.Message{Title: "Certifikát brzy vyprší: " + m.Name, Body: fmt.Sprintf("Platí do %s, zbývá %s.", res.CertExpires.Local().Format("2. 1. 2006 15:04"), czDuration(certLeft)), Color: alert.ColorWarn, At: now})
+			r.notify(alert.Message{Title: "Certificate expires soon: " + m.Name, Body: fmt.Sprintf("Valid until %s, %s left.", res.CertExpires.Local().Format("2 Jan 2006 15:04"), formatDuration(certLeft)), Color: alert.ColorWarn, At: now})
 		}
 	}
 	lat := float64(m.Latency)
@@ -178,34 +178,34 @@ func (r *Runner) check(ctx context.Context, m *store.Monitor) {
 func kindLabel(kind string) string {
 	switch kind {
 	case checks.KindTLS:
-		return "Certifikát"
+		return "Certificate"
 	case checks.KindMinecraft:
 		return "Minecraft server"
 	}
-	return "Web"
+	return "Website"
 }
 
 func openIncident(st *store.Store, kind, id, name, label, reason string, now time.Time, notify func(alert.Message)) {
 	if err := st.OpenIncident(store.Incident{ID: randomID(), SubjectKind: kind, SubjectID: id, SubjectName: name, StartedAt: now.Unix(), Reason: reason}); err != nil {
-		slog.Error("uložení výpadku", "chyba", err)
+		slog.Error("saving the incident", "error", err)
 	}
-	notify(alert.Message{Title: "Výpadek: " + name, Body: label + " nefunguje: " + reason + ".", Color: alert.ColorDown, At: now})
+	notify(alert.Message{Title: "Outage: " + name, Body: label + " is down: " + reason + ".", Color: alert.ColorDown, At: now})
 }
 
 func closeIncident(st *store.Store, id, name, label string, now time.Time, notify func(alert.Message)) {
 	inc, err := st.CloseIncident(id, now.Unix())
 	if err != nil {
-		slog.Error("uložení výpadku", "chyba", err)
+		slog.Error("saving the incident", "error", err)
 	}
-	body := label + " zase funguje."
+	body := label + " is back up."
 	if inc != nil {
-		body = label + " zase funguje. Výpadek trval " + czDuration(time.Duration(inc.EndedAt-inc.StartedAt)*time.Second) + "."
+		body = label + " is back up. The outage lasted " + formatDuration(time.Duration(inc.EndedAt-inc.StartedAt)*time.Second) + "."
 	}
-	notify(alert.Message{Title: "Obnoveno: " + name, Body: body, Color: alert.ColorUp, At: now})
+	notify(alert.Message{Title: "Recovered: " + name, Body: body, Color: alert.ColorUp, At: now})
 }
 
-// czDuration formats with unit symbols, which need no Czech plural forms.
-func czDuration(d time.Duration) string {
+// formatDuration formats with unit symbols, which need no plural forms.
+func formatDuration(d time.Duration) string {
 	s := int64(d.Round(time.Second).Seconds())
 	switch {
 	case s < 60:

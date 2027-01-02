@@ -15,7 +15,7 @@ export function Incidents({ items, named = true }: { items: Incident[]; named?: 
               <p className={`break-words ${named ? "text-sm text-soft" : ""}`}>{i.reason[0]?.toUpperCase()}{i.reason.slice(1)}</p>
             </div>
           </div>
-          <p className="text-sm text-soft max-sm:pl-[26px]">{dateTime(i.startedAt)}, {i.endedAt ? `trval ${duration(i.endedAt - i.startedAt)}` : <strong className="font-semibold text-ink">stále trvá</strong>}</p>
+          <p className="text-sm text-soft max-sm:pl-[26px]">{dateTime(i.startedAt)}, {i.endedAt ? `lasted ${duration(i.endedAt - i.startedAt)}` : <strong className="font-semibold text-ink">ongoing</strong>}</p>
         </li>
       ))}
     </ul>

@@ -1,7 +1,7 @@
 import type { Range, Server, Status } from "./api";
 
 const nb = "\u00a0";
-const num = (v: number, digits = 0) => v.toLocaleString("cs-CZ", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const num = (v: number, digits = 0) => v.toLocaleString("en-GB", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 export const percent = (v: number) => `${num(v)}${nb}%`;
 
@@ -30,10 +30,10 @@ export function duration(s: number) {
   return `${Math.floor(s / 86400)}${nb}d ${Math.floor((s % 86400) / 3600)}${nb}h`;
 }
 
-const d = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("cs-CZ", o);
+const d = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", o);
 const time = d({ hour: "2-digit", minute: "2-digit" });
-const dayTime = d({ day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-const day = d({ day: "numeric", month: "numeric" });
+const dayTime = d({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const day = d({ day: "numeric", month: "short" });
 const full = d({ day: "numeric", month: "long", year: "numeric" });
 
 export const clock = (t: number) => time.format(t * 1000);
@@ -44,19 +44,19 @@ export const date = (t: number) => full.format(t * 1000);
 export const isoDay = (s: string) => { const [y, m, dd] = s.split("-").map(Number); return full.format(new Date(y!, m! - 1, dd!)); };
 export const moment = (t: number, range: Range) => (range === "1h" || range === "6h" ? clock(t) : dateTime(t));
 
-export function plural(n: number, one: string, few: string, many: string) {
-  return `${num(n)}${nb}${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
+export function plural(n: number, one: string, many: string) {
+  return `${num(n)}${nb}${n === 1 ? one : many}`;
 }
 
-export const list = (items: string[]) => new Intl.ListFormat("cs", { type: "conjunction" }).format(items);
+export const list = (items: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(items);
 
 export const statusText: Record<Status, string> = {
-  up: "Běží", warn: "Končí certifikát", down: "Nefunguje", paused: "Pozastaveno", pending: "Čeká na data",
+  up: "Up", warn: "Certificate expiring", down: "Down", paused: "Paused", pending: "Waiting for data",
 };
 
 /** A running server with a nearly full disk needs attention, but it is not an outage. */
 export const serverStatus = (s: Server): Status => (s.status === "up" && s.fullDisks?.length ? "warn" : s.status);
-export const serverText = (s: Server) => (serverStatus(s) === "warn" ? "Dochází místo na disku" : statusText[s.status]);
+export const serverText = (s: Server) => (serverStatus(s) === "warn" ? "Running out of disk space" : statusText[s.status]);
 
 export const slugify = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);

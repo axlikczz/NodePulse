@@ -102,7 +102,7 @@ func (a *App) localServer() error {
 	if id != "" {
 		return a.st.SetServerToken(id, hashToken(tok))
 	}
-	s := store.Server{ID: randomID(), Name: "Tento server", CreatedAt: time.Now().Unix(), Status: alert.Pending}
+	s := store.Server{ID: randomID(), Name: "This server", CreatedAt: time.Now().Unix(), Status: alert.Pending}
 	if err := a.st.CreateServer(s, hashToken(tok)); err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func (a *App) Start() error {
 		defer t.Stop()
 		for {
 			if err := a.st.Prune(time.Now().Add(-a.cfg.Retention), time.Now()); err != nil {
-				slog.Error("mazání starých dat", "chyba", err)
+				slog.Error("deleting old data", "error", err)
 			}
 			select {
 			case <-a.ctx.Done():
@@ -156,21 +156,21 @@ func fail(w http.ResponseWriter, code int, msg string) {
 
 func internal(w http.ResponseWriter, err error) {
 	if errors.Is(err, store.ErrNotFound) {
-		fail(w, http.StatusNotFound, "Položka už neexistuje.")
+		fail(w, http.StatusNotFound, "The item no longer exists.")
 		return
 	}
-	slog.Error("chyba požadavku", "chyba", err)
-	fail(w, http.StatusInternalServerError, "Na serveru nastala chyba. Podrobnosti jsou v logu.")
+	slog.Error("request failed", "error", err)
+	fail(w, http.StatusInternalServerError, "A server error occurred. See the log for details.")
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	// requiring JSON makes browsers send a CORS preflight for foreign sites
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-		fail(w, http.StatusUnsupportedMediaType, "Očekávám JSON.")
+		fail(w, http.StatusUnsupportedMediaType, "Expected JSON.")
 		return false
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(v); err != nil {
-		fail(w, http.StatusBadRequest, "Požadavek nejde přečíst.")
+		fail(w, http.StatusBadRequest, "The request cannot be read.")
 		return false
 	}
 	return true
@@ -182,7 +182,7 @@ func (a *App) Handler() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.st.Ping(r.Context()); err != nil {
-			fail(w, http.StatusServiceUnavailable, "databáze neodpovídá")
+			fail(w, http.StatusServiceUnavailable, "the database is not responding")
 			return
 		}
 		reply(w, map[string]string{"status": "ok"})
@@ -227,7 +227,7 @@ func (a *App) Handler() http.Handler {
 	} {
 		m.HandleFunc(route, a.auth(h))
 	}
-	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { fail(w, http.StatusNotFound, "Neznámá adresa API.") })
+	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { fail(w, http.StatusNotFound, "Unknown API address.") })
 	m.HandleFunc("/", a.static)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -242,7 +242,7 @@ func (a *App) Handler() http.Handler {
 // static serves the exported Next.js site.
 func (a *App) static(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		fail(w, http.StatusMethodNotAllowed, "Tato metoda tu není povolená.")
+		fail(w, http.StatusMethodNotAllowed, "This method is not allowed here.")
 		return
 	}
 	p := path.Clean("/" + r.URL.Path)
@@ -266,7 +266,7 @@ func (a *App) static(w http.ResponseWriter, r *http.Request) {
 	}
 	b, err := os.ReadFile(filepath.Join(a.cfg.WebDir, "404.html"))
 	if err != nil {
-		b = []byte("Stránka neexistuje.")
+		b = []byte("Page not found.")
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusNotFound)
@@ -293,7 +293,7 @@ func (a *App) live(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-a.ctx.Done():
 			cancel()
-			_ = ws.Close(websocket.StatusGoingAway, "server se vypíná")
+			_ = ws.Close(websocket.StatusGoingAway, "server is shutting down")
 			return
 		case b, ok := <-ch:
 			if !ok {
@@ -304,7 +304,7 @@ func (a *App) live(w http.ResponseWriter, r *http.Request) {
 		case <-ping.C:
 			if _, _, uerr := a.user(r); uerr != nil { // signed out elsewhere
 				cancel()
-				_ = ws.Close(websocket.StatusPolicyViolation, "odhlášeno")
+				_ = ws.Close(websocket.StatusPolicyViolation, "signed out")
 				return
 			}
 			err = ws.Ping(wctx)

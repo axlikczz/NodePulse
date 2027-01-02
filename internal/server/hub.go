@@ -325,12 +325,12 @@ func (h *Hub) seen(id string, m *protocol.Metrics) {
 
 	if flush != nil {
 		if err := h.st.AddPoint(id, *flush); err != nil {
-			slog.Error("uložení metrik", "chyba", err)
+			slog.Error("saving metrics", "error", err)
 		}
 	}
 	if flush != nil || prev != alert.Up || m == nil {
 		if err := h.st.SaveServerState(srv); err != nil {
-			slog.Error("uložení stavu serveru", "chyba", err)
+			slog.Error("saving the server state", "error", err)
 		}
 	}
 	if prev == alert.Down {
@@ -421,9 +421,9 @@ func (h *Hub) checkOffline(now time.Time) {
 	h.mu.Unlock()
 	for _, c := range changed {
 		if err := h.st.SaveServerState(c.srv); err != nil {
-			slog.Error("uložení stavu serveru", "chyba", err)
+			slog.Error("saving the server state", "error", err)
 		}
-		openIncident(h.st, "server", c.srv.ID, c.srv.Name, "Server", "agent se přestal hlásit", now, h.notify)
+		openIncident(h.st, "server", c.srv.ID, c.srv.Name, "Server", "the agent stopped reporting", now, h.notify)
 		h.Broadcast("incidents", nil)
 		h.Broadcast("server", c.view)
 	}
@@ -439,7 +439,7 @@ func (h *Hub) countDaily(now time.Time) {
 	for id, s := range status {
 		if s == alert.Up || s == alert.Down {
 			if err := h.st.AddDaily(id, now.Format(time.DateOnly), s == alert.Up); err != nil {
-				slog.Error("uložení dostupnosti", "chyba", err)
+				slog.Error("saving availability", "error", err)
 			}
 		}
 	}
@@ -450,12 +450,12 @@ func (h *Hub) countDaily(now time.Time) {
 func (a *App) agentWS(w http.ResponseWriter, r *http.Request) {
 	tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok || tok == "" {
-		fail(w, http.StatusUnauthorized, "chybí token")
+		fail(w, http.StatusUnauthorized, "missing token")
 		return
 	}
 	srv, err := a.st.ServerByToken(hashToken(tok))
 	if errors.Is(err, store.ErrNotFound) {
-		fail(w, http.StatusUnauthorized, "neplatný token")
+		fail(w, http.StatusUnauthorized, "invalid token")
 		return
 	}
 	if err != nil {
@@ -482,18 +482,18 @@ func (a *App) agentWS(w http.ResponseWriter, r *http.Request) {
 	if old != nil {
 		_ = old.ws.CloseNow()
 	}
-	slog.Info("agent připojen", "server", srv.Name)
+	slog.Info("agent connected", "server", srv.Name)
 	defer func() {
 		h.mu.Lock()
 		if n.conn == c {
 			n.conn = nil
 		}
 		for id, ch := range c.pending {
-			ch <- "spojení s agentem se přerušilo"
+			ch <- "the connection to the agent was lost"
 			delete(c.pending, id)
 		}
 		h.mu.Unlock()
-		slog.Info("agent odpojen", "server", srv.Name)
+		slog.Info("agent disconnected", "server", srv.Name)
 	}()
 	for {
 		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
@@ -534,10 +534,10 @@ func (h *Hub) Command(ctx context.Context, serverID, container, action string) e
 		return store.ErrNotFound
 	case n.conn == nil:
 		h.mu.Unlock()
-		return errors.New("server není připojený")
+		return errors.New("the server is not connected")
 	case n.srv.Host == nil || !n.srv.Host.Control:
 		h.mu.Unlock()
-		return errors.New("ovládání kontejnerů není na tomto serveru povolené")
+		return errors.New("container control is not enabled on this server")
 	}
 	c, id, ch := n.conn, randomID(), make(chan string, 1)
 	c.pending[id] = ch
@@ -555,7 +555,7 @@ func (h *Hub) Command(ctx context.Context, serverID, container, action string) e
 			}
 			return nil
 		case <-ctx.Done():
-			err = errors.New("agent neodpověděl včas")
+			err = errors.New("the agent did not answer in time")
 		}
 	}
 	h.mu.Lock()

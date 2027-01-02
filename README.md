@@ -9,7 +9,7 @@
 Self-hosted monitoring you start with a single command.<br>
 When something goes down, it messages you on Discord or Telegram.
 
-<a href="https://github.com/axlikczz/NodePulse/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/axlikczz/NodePulse/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+<a href="https://github.com/miciinek/NodePulse/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/miciinek/NodePulse/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
 <img src="https://img.shields.io/badge/Go-server%20and%20agent-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go server and agent">
 <img src="https://img.shields.io/badge/Next.js-dashboard-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js dashboard">
 <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
@@ -27,9 +27,6 @@ When something goes down, it messages you on Discord or Telegram.
 
 The waves in the background are not decoration: each one is the real CPU load of one of your servers.
 All rows share the same time axis, so you can see right away whether a website went down when its server ran out of power.
-
-> [!NOTE]
-> The dashboard, status page and alert messages are in **Czech**. This documentation shows the Czech button names with an English translation.
 
 ## 🚀 Quick start
 
@@ -87,9 +84,9 @@ docker compose up -d --build
 
 Open <http://localhost:8080> and create the admin account. The first completed registration creates the only admin account. Finish it locally before you expose the service.
 
-The machine NodePulse runs on appears in the overview as "Tento server" ("This server").
+The machine NodePulse runs on appears in the overview as "This server".
 
-> On macOS and Windows, Docker runs in a virtual machine, so "Tento server" shows that machine, not your computer.
+> On macOS and Windows, Docker runs in a virtual machine, so "This server" shows that machine, not your computer.
 
 </details>
 
@@ -125,7 +122,7 @@ The machine NodePulse runs on appears in the overview as "Tento server" ("This s
 
 ## ➕ Add another server
 
-1. In the overview click **Přidat server** ("Add server") and name it.
+1. In the overview click **Add server** and name it.
 2. Copy the command shown and run it on the new server. It looks like this:
 
    ```bash
@@ -158,7 +155,7 @@ sudo systemctl disable --now nodepulse-agent && sudo rm -f /usr/local/bin/nodepu
 
 ## 🔔 Alerts
 
-In the **Upozornění** ("Alerts") section, add a channel and send a test message.
+In the **Alerts** section, add a channel and send a test message.
 
 - **Discord:** in the channel settings open *Integrations → Webhooks*, create a webhook and paste its URL.
 - **Telegram:** create a bot with [@BotFather](https://t.me/BotFather) and enter its token and the chat ID. Send the bot a message first, otherwise it cannot write to you.
@@ -213,7 +210,7 @@ Run these commands in `~/nodepulse`. Use `sudo` if Docker requires administrator
 Downloads the new version into the same folder and rebuilds it. Settings, account and history are kept.
 
 ```bash
-cd ~/nodepulse && curl -fsSL https://codeload.github.com/axlikczz/NodePulse/tar.gz/refs/heads/main | tar -xz --strip-components=1 && docker compose up -d --build
+cd ~/nodepulse && curl -fsSL https://codeload.github.com/miciinek/NodePulse/tar.gz/refs/heads/main | tar -xz --strip-components=1 && docker compose up -d --build
 ```
 
 The installer does not overwrite an existing installation. The database is stored in a Docker volume. `docker compose down -v` deletes the data too.

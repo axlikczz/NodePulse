@@ -31,7 +31,7 @@ type Config struct {
 	Version   string
 }
 
-var errUnauthorized = errors.New("server odmítl token")
+var errUnauthorized = errors.New("the server rejected the token")
 
 // Run keeps the agent connected until ctx is cancelled.
 func Run(ctx context.Context, cfg Config) error {
@@ -55,7 +55,7 @@ func Run(ctx context.Context, cfg Config) error {
 		if errors.Is(err, errUnauthorized) {
 			wait = 30 * time.Second
 		}
-		slog.Warn("spojení se serverem přerušeno", "chyba", err, "další pokus za", wait.Round(time.Millisecond))
+		slog.Warn("connection to the server lost", "error", err, "retry in", wait.Round(time.Millisecond))
 		select {
 		case <-ctx.Done():
 			return nil
@@ -68,7 +68,7 @@ func Run(ctx context.Context, cfg Config) error {
 func wsURL(s string) (string, error) {
 	u, err := url.Parse(strings.TrimRight(s, "/"))
 	if err != nil || u.Host == "" {
-		return "", fmt.Errorf("neplatná adresa serveru %q, očekávám např. http://192.168.1.10:8080", s)
+		return "", fmt.Errorf("invalid server address %q, expected for example http://192.168.1.10:8080", s)
 	}
 	switch u.Scheme {
 	case "http", "ws":
@@ -76,7 +76,7 @@ func wsURL(s string) (string, error) {
 	case "https", "wss":
 		u.Scheme = "wss"
 	default:
-		return "", fmt.Errorf("adresa serveru musí začínat http:// nebo https://")
+		return "", fmt.Errorf("the server address must start with http:// or https://")
 	}
 	u.Path += "/api/agent/ws"
 	return u.String(), nil
@@ -88,12 +88,12 @@ func token(cfg Config) (string, error) {
 	}
 	b, err := os.ReadFile(cfg.TokenFile)
 	if err != nil {
-		return "", fmt.Errorf("čekám na token: %w", err)
+		return "", fmt.Errorf("waiting for the token: %w", err)
 	}
 	if t := strings.TrimSpace(string(b)); t != "" {
 		return t, nil
 	}
-	return "", errors.New("soubor s tokenem je prázdný")
+	return "", errors.New("the token file is empty")
 }
 
 func session(parent context.Context, cfg Config, endpoint string, col *Collector, docker *Docker) error {
@@ -135,7 +135,7 @@ func session(parent context.Context, cfg Config, endpoint string, col *Collector
 	if err := hello(); err != nil {
 		return err
 	}
-	slog.Info("připojeno", "server", cfg.Server, "docker", hasDocker, "ovládání", hasDocker && cfg.Control)
+	slog.Info("connected", "server", cfg.Server, "docker", hasDocker, "control", hasDocker && cfg.Control)
 
 	refresh := make(chan struct{}, 1)
 
@@ -154,11 +154,11 @@ func session(parent context.Context, cfg Config, endpoint string, col *Collector
 			go func(c protocol.Command) {
 				r := protocol.Result{ID: c.ID}
 				if !cfg.Control {
-					r.Error = "ovládání kontejnerů není na agentovi povolené"
+					r.Error = "container control is not enabled on the agent"
 				} else if err := docker.Action(ctx, c.Container, c.Action); err != nil {
 					r.Error = err.Error()
 				}
-				slog.Info("příkaz", "akce", c.Action, "kontejner", c.Container, "chyba", r.Error)
+				slog.Info("command", "action", c.Action, "container", c.Container, "error", r.Error)
 				_ = send(protocol.Message{Type: protocol.TypeResult, Result: &r})
 				select {
 				case refresh <- struct{}{}:

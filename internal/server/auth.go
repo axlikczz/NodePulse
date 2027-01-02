@@ -101,7 +101,7 @@ func (a *App) auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		u, _, err := a.user(r)
 		if errors.Is(err, store.ErrNotFound) {
-			fail(w, http.StatusUnauthorized, "Přihlaste se.")
+			fail(w, http.StatusUnauthorized, "Please sign in.")
 			return
 		}
 		if err != nil {
@@ -109,7 +109,7 @@ func (a *App) auth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		if (r.Method != http.MethodGet || r.Header.Get("Upgrade") != "") && !sameOrigin(r) {
-			fail(w, http.StatusForbidden, "Požadavek přišel z jiné adresy. Za reverzní proxy předávejte hlavičku Host.")
+			fail(w, http.StatusForbidden, "The request came from another origin. Behind a reverse proxy, forward the Host header.")
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
@@ -143,10 +143,10 @@ type credentials struct{ Username, Password string }
 
 func checkPassword(p string) string {
 	if len([]rune(p)) < 10 {
-		return "Heslo musí mít alespoň 10 znaků."
+		return "The password must have at least 10 characters."
 	}
 	if len(p) > 72 {
-		return "Heslo může mít nejvýš 72 bajtů."
+		return "The password can have at most 72 bytes."
 	}
 	return ""
 }
@@ -162,12 +162,12 @@ func (a *App) setup(w http.ResponseWriter, r *http.Request) {
 		internal(w, err)
 		return
 	} else if has {
-		fail(w, http.StatusConflict, "Účet správce už existuje. Přihlaste se.")
+		fail(w, http.StatusConflict, "The admin account already exists. Please sign in.")
 		return
 	}
 	in.Username = strings.TrimSpace(in.Username)
 	if in.Username == "" || len(in.Username) > 64 {
-		fail(w, 400, "Zadejte uživatelské jméno do 64 znaků.")
+		fail(w, 400, "Enter a username of up to 64 characters.")
 		return
 	}
 	if msg := checkPassword(in.Password); msg != "" {
@@ -197,7 +197,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := clientIP(r)
 	if !a.limit.allow(ip) {
-		fail(w, http.StatusTooManyRequests, "Příliš mnoho pokusů. Zkuste to znovu za deset minut.")
+		fail(w, http.StatusTooManyRequests, "Too many attempts. Try again in ten minutes.")
 		return
 	}
 	u, err := a.st.UserByName(strings.TrimSpace(in.Username))
@@ -211,7 +211,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if bcrypt.CompareHashAndPassword(hash, []byte(in.Password)) != nil || err != nil {
 		a.limit.fail(ip)
-		fail(w, http.StatusUnauthorized, "Jméno nebo heslo nesouhlasí.")
+		fail(w, http.StatusUnauthorized, "Wrong username or password.")
 		return
 	}
 	a.signIn(w, r, u)
@@ -236,7 +236,7 @@ func (a *App) password(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Current)) != nil {
-		fail(w, 400, "Současné heslo nesouhlasí.")
+		fail(w, 400, "The current password is wrong.")
 		return
 	}
 	if msg := checkPassword(in.Next); msg != "" {

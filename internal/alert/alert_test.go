@@ -79,7 +79,7 @@ func TestDelivery(t *testing.T) {
 	n.backoff = time.Millisecond
 	_ = st.SaveChannel(store.Channel{ID: "d", Name: "d", Kind: "discord", Secret: srv.URL + "/flaky", Enabled: true})
 	_ = st.SaveChannel(store.Channel{ID: "off", Name: "off", Kind: "discord", Secret: srv.URL + "/off"})
-	n.Notify(Message{Title: "Výpadek: web", Body: "b", Color: ColorDown, At: time.Now()})
+	n.Notify(Message{Title: "Outage: web", Body: "b", Color: ColorDown, At: time.Now()})
 	n.Wait(context.Background())
 	if calls.Load() != 3 || len(bodies) != 1 {
 		t.Fatalf("expected two retries and one delivery, got %d calls, %d bodies", calls.Load(), len(bodies))
@@ -88,7 +88,7 @@ func TestDelivery(t *testing.T) {
 		Embeds []struct{ Title string } `json:"embeds"`
 	}
 	_ = json.Unmarshal([]byte(strings.TrimPrefix(<-bodies, "/flaky ")), &d)
-	if len(d.Embeds) != 1 || d.Embeds[0].Title != "Výpadek: web" {
+	if len(d.Embeds) != 1 || d.Embeds[0].Title != "Outage: web" {
 		t.Fatalf("bad discord payload %+v", d)
 	}
 	tg := store.Channel{Kind: "telegram", Secret: "1:tok", ChatID: "-42"}

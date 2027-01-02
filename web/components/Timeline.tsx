@@ -44,7 +44,7 @@ export function Timeline({ from, to, step, range, loading, legend, label, childr
   return (
     <AxisCtx.Provider value={axis}>
       <div
-        ref={root} role="group" aria-label={`${label}. Šipkami vlevo a vpravo procházíte čas.`} tabIndex={0}
+        ref={root} role="group" aria-label={`${label}. Use the left and right arrow keys to move through time.`} tabIndex={0}
         className={`panel touch-pan-y px-4 pt-4 pb-3 transition-opacity sm:px-6 ${loading ? "opacity-60" : ""}`}
         onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)}
         onPointerLeave={() => setHover(null)} onKeyDown={key} onBlur={() => setHover(null)}
@@ -59,13 +59,13 @@ export function Timeline({ from, to, step, range, loading, legend, label, childr
               const near = at !== null && Math.abs(((at - t) / (to - from)) * 100) < 7;
               return <span key={t} className={`absolute top-1 -translate-x-1/2 whitespace-nowrap ${i % 2 ? "max-sm:hidden" : ""} ${near ? "invisible" : ""}`} style={{ left: `${x}%` }}>{range === "7d" || range === "30d" ? shortDay(t) : clock(t)}</span>;
             })}
-            {at === null && <span className="absolute top-1 right-0 text-soft">teď</span>}
+            {at === null && <span className="absolute top-1 right-0 text-soft">now</span>}
             {at !== null && (
               <span className="absolute top-0.5 z-10 rounded-md bg-ink px-2 py-px font-medium whitespace-nowrap text-sea" style={{ left: `${((at - from) / (to - from)) * 100}%`, transform: `translateX(-${Math.min(85, Math.max(15, ((at - from) / (to - from)) * 100))}%)` }}>{moment(at, range)}</span>
             )}
           </div>
         </div>
-        <p className="sr-only" role="status">{at !== null ? `Zobrazen čas ${dateTime(at)}` : ""}</p>
+        <p className="sr-only" role="status">{at !== null ? `Showing ${dateTime(at)}` : ""}</p>
       </div>
     </AxisCtx.Provider>
   );
@@ -98,7 +98,7 @@ export function Lane({ name, value, height, index = 0, outages = [], grid, child
         <div className="draw absolute inset-0" style={{ "--lane": Math.min(index, 10) } as React.CSSProperties}>
         {children}
         {outages.filter((o) => !o.endedAt || o.endedAt > from).map((o) => (
-          <i key={o.id} title={`Výpadek od ${dateTime(o.startedAt)}`} className={`absolute inset-y-0 min-w-[3px] rounded-[3px] bg-bad/35 ${o.endedAt ? "" : "alarm"}`} style={{ left: `${x(o.startedAt)}%`, width: `${x(o.endedAt || to) - x(o.startedAt)}%` }} />
+          <i key={o.id} title={`Outage since ${dateTime(o.startedAt)}`} className={`absolute inset-y-0 min-w-[3px] rounded-[3px] bg-bad/35 ${o.endedAt ? "" : "alarm"}`} style={{ left: `${x(o.startedAt)}%`, width: `${x(o.endedAt || to) - x(o.startedAt)}%` }} />
         ))}
         </div>
         {grid && <span className="absolute top-[10%] left-0 -translate-y-1/2 rounded-sm bg-panel pr-2 text-[13px] text-faint">{grid}</span>}

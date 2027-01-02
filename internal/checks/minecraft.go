@@ -22,7 +22,7 @@ type MinecraftInfo struct {
 	MOTD    string `json:"motd"`
 }
 
-var errNotMinecraft = errors.New("na adrese neodpovídá Minecraft server (Java Edition)")
+var errNotMinecraft = errors.New("no Minecraft server (Java Edition) answers at this address")
 
 // minecraft performs a Server List Ping: https://minecraft.wiki/w/Server_List_Ping
 func minecraft(ctx context.Context, target string, r *Result) error {

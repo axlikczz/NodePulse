@@ -116,7 +116,7 @@ main() {
   if curl --noproxy '*' -s --max-time 2 http://127.0.0.1:$port/ -o /dev/null; then fail "Port $port is already in use."; fi
   umask 077
   echo "Downloading NodePulse from GitHub…"
-  curl -fsSL --proto '=https' --retry 3 https://codeload.github.com/axlikczz/NodePulse/tar.gz/refs/heads/main -o "$tmp/src.tgz"
+  curl -fsSL --proto '=https' --retry 3 https://codeload.github.com/miciinek/NodePulse/tar.gz/refs/heads/main -o "$tmp/src.tgz"
   mkdir -p "$(dirname "$dir")"
   mkdir "$dir"
   tar -xzf "$tmp/src.tgz" -C "$dir" --strip-components=1

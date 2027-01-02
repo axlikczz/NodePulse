@@ -15,18 +15,18 @@ export default function Containers() {
   const groups = servers.map((s) => ({ s, items: (containers[s.id] ?? []).filter((c) => match(c.name) || match(c.image)) })).filter((g) => g.items.length > 0);
   return (
     <>
-      <PageHead title="Kontejnery" lead={all.length ? `Běží ${all.filter((c) => c.state === "running").length} z ${plural(all.length, "kontejneru", "kontejnerů", "kontejnerů")}.` : undefined} />
-      {all.length === 0 ? <Empty title="Žádné kontejnery" text="Objeví se tu samy, jakmile agent najde na některém serveru Docker." /> : <>
-        <input type="search" className="field mb-8 max-w-sm" placeholder="Hledat podle názvu nebo obrazu" aria-label="Hledat kontejner" value={q} onChange={(e) => setQ(e.target.value)} />
+      <PageHead title="Containers" lead={all.length ? `${all.filter((c) => c.state === "running").length} of ${plural(all.length, "container", "containers")} running.` : undefined} />
+      {all.length === 0 ? <Empty title="No containers" text="They appear here on their own once an agent finds Docker on a server." /> : <>
+        <input type="search" className="field mb-8 max-w-sm" placeholder="Search by name or image" aria-label="Search containers" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="flex flex-col gap-10">
           {groups.map(({ s, items }) => (
             <section key={s.id}>
               <h2 className="mb-1 flex items-center gap-2.5 text-xl"><StatusMark status={serverStatus(s)} label={serverText(s)} /><Link className="hover:underline" href={`/server?id=${s.id}`}>{s.name}</Link></h2>
-              <p className="mb-4 text-soft">{s.status === "down" ? "Server neodpovídá, tohle je poslední známý stav." : s.host?.control ? "Ovládání je povolené." : "Jen pro čtení. Ovládání povolíte v nastavení agenta proměnnou NODEPULSE_DOCKER_CONTROL=true."}</p>
+              <p className="mb-4 text-soft">{s.status === "down" ? "The server is not responding, this is the last known state." : s.host?.control ? "Control is enabled." : "Read only. Enable control in the agent settings with NODEPULSE_DOCKER_CONTROL=true."}</p>
               <ContainerList server={s} items={items} />
             </section>
           ))}
-          {groups.length === 0 && <p className="text-soft">Hledání „{q}“ nic nenašlo.</p>}
+          {groups.length === 0 && <p className="text-soft">No results for “{q}”.</p>}
         </div>
       </>}
     </>

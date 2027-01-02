@@ -51,7 +51,7 @@ func (c *Checker) Run(ctx context.Context, s Spec) Result {
 	case KindMinecraft:
 		err = minecraft(ctx, s.Target, &r)
 	default:
-		err = errors.New("neznámý typ kontroly")
+		err = errors.New("unknown check type")
 	}
 	r.OK = err == nil
 	if err != nil {
@@ -79,7 +79,7 @@ func (c *Checker) http(ctx context.Context, s Spec, r *Result) error {
 		r.CertExpires = res.TLS.PeerCertificates[0].NotAfter
 	}
 	if !StatusMatches(s.Expected, res.StatusCode) {
-		return fmt.Errorf("server vrátil stav %d", res.StatusCode)
+		return fmt.Errorf("the server returned status %d", res.StatusCode)
 	}
 	if s.Keyword != "" {
 		body, err := io.ReadAll(io.LimitReader(res.Body, 2<<20))
@@ -87,7 +87,7 @@ func (c *Checker) http(ctx context.Context, s Spec, r *Result) error {
 			return err
 		}
 		if !strings.Contains(string(body), s.Keyword) {
-			return fmt.Errorf("na stránce chybí text „%s“", s.Keyword)
+			return fmt.Errorf("the page is missing the text “%s”", s.Keyword)
 		}
 	}
 	return nil
@@ -104,7 +104,7 @@ func ParseStatus(expr string) ([][2]int, error) {
 			hi, err = strconv.Atoi(strings.TrimSpace(b))
 		}
 		if err != nil || lo < 100 || hi > 599 || lo > hi {
-			return nil, errors.New("stavové kódy zadejte jako 200-299 nebo 200,401")
+			return nil, errors.New("enter status codes like 200-299 or 200,401")
 		}
 		out = append(out, [2]int{lo, hi})
 	}
@@ -127,7 +127,7 @@ func StatusMatches(expr string, code int) bool {
 // HostPort splits "host", "host:port", "[v6]:port" or a bare IPv6 address.
 // The port is 0 when it was not given.
 func HostPort(target string) (string, int, error) {
-	bad := errors.New("adresu zadejte jako example.com nebo example.com:443")
+	bad := errors.New("enter the address like example.com or example.com:443")
 	if target == "" || strings.ContainsAny(target, "/ \t@?#") {
 		return "", 0, bad
 	}
@@ -165,7 +165,7 @@ func (c *Checker) tls(ctx context.Context, target string, r *Result) error {
 	r.Latency = time.Since(start)
 	certs := conn.(*tls.Conn).ConnectionState().PeerCertificates
 	if len(certs) == 0 {
-		return errors.New("server neposlal žádný certifikát")
+		return errors.New("the server sent no certificate")
 	}
 	leaf := certs[0]
 	r.CertExpires = leaf.NotAfter
@@ -188,7 +188,7 @@ func Explain(err error) string {
 	var ue *url.Error
 	if errors.As(err, &ue) {
 		if ue.Timeout() {
-			return "vypršel časový limit"
+			return "timed out"
 		}
 		err = ue.Err
 	}
@@ -202,25 +202,25 @@ func Explain(err error) string {
 	)
 	switch {
 	case errors.As(err, &dns) && dns.IsNotFound:
-		return "doména " + dns.Name + " neexistuje"
+		return "domain " + dns.Name + " does not exist"
 	case errors.As(err, &ne) && ne.Timeout(), errors.Is(err, context.DeadlineExceeded):
-		return "vypršel časový limit"
+		return "timed out"
 	case errors.As(err, &dns):
-		return "doménu " + dns.Name + " se nepodařilo přeložit"
+		return "domain " + dns.Name + " could not be resolved"
 	case errors.Is(err, syscall.ECONNREFUSED):
-		return "server odmítl spojení"
+		return "the server refused the connection"
 	case errors.Is(err, syscall.ECONNRESET), errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
-		return "server spojení předčasně ukončil"
+		return "the server closed the connection early"
 	case errors.Is(err, syscall.EHOSTUNREACH), errors.Is(err, syscall.ENETUNREACH):
-		return "server není v síti dostupný"
+		return "the server is unreachable on the network"
 	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:
-		return "platnost certifikátu vypršela nebo ještě nezačala"
+		return "the certificate has expired or is not valid yet"
 	case errors.As(err, &host):
-		return "certifikát neplatí pro tuto doménu"
+		return "the certificate is not valid for this domain"
 	case errors.As(err, &unknown), errors.As(err, &invalid):
-		return "certifikát nevydala důvěryhodná autorita"
+		return "the certificate was not issued by a trusted authority"
 	case errors.As(err, &rec):
-		return "na tomto portu neběží HTTPS"
+		return "this port is not serving HTTPS"
 	}
 	return err.Error()
 }

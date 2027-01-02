@@ -35,7 +35,7 @@ func TestDiskAlerts(t *testing.T) {
 	for _, used := range []uint64{89, 91, 95, 88, 91} { // 88 is inside the relief band
 		send(used)
 	}
-	if len(got) != 1 || got[0] != "Dochází místo na disku: Web | Disk / je zaplněný z 91 %, zbývá 9,0 GB." {
+	if len(got) != 1 || got[0] != "Running out of disk space: Web | Disk / is 91% full, 9.0 GB left." {
 		t.Fatalf("%q", got)
 	}
 	h = open(90) // restart
@@ -48,7 +48,7 @@ func TestDiskAlerts(t *testing.T) {
 		t.Fatalf("repeated after restart: %q", got)
 	}
 	send(80)
-	if len(got) != 2 || got[1] != "Na disku je zase místo: Web | Disk / je zaplněný z 80 %." {
+	if len(got) != 2 || got[1] != "Disk space is back: Web | Disk / is 80% full." {
 		t.Fatalf("%q", got)
 	}
 	h = open(0) // switched off

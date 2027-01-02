@@ -44,10 +44,10 @@ func TestHTTP(t *testing.T) {
 	for _, tc := range []struct{ path, expected, keyword, err string }{
 		{"/", "200-299", "", ""},
 		{"/go", "200-299", "běží", ""},
-		{"/", "200-299", "chybí", "na stránce chybí text"},
-		{"/401", "200-299", "", "server vrátil stav 401"},
+		{"/", "200-299", "chybí", "the page is missing the text"},
+		{"/401", "200-299", "", "the server returned status 401"},
 		{"/401", "200, 401", "", ""},
-		{"/slow", "200-299", "", "vypršel časový limit"},
+		{"/slow", "200-299", "", "timed out"},
 	} {
 		r := run(t, &Checker{}, Spec{KindHTTP, srv.URL + tc.path, tc.expected, tc.keyword})
 		if r.OK != (tc.err == "") || !strings.Contains(r.Error, tc.err) {
@@ -55,7 +55,7 @@ func TestHTTP(t *testing.T) {
 		}
 	}
 	srv.Close()
-	if r := run(t, &Checker{}, Spec{KindHTTP, srv.URL, "", ""}); r.Error != "server odmítl spojení" {
+	if r := run(t, &Checker{}, Spec{KindHTTP, srv.URL, "", ""}); r.Error != "the server refused the connection" {
 		t.Error(r.Error)
 	}
 }
@@ -85,9 +85,9 @@ func TestTLS(t *testing.T) {
 		err       string
 	}{
 		{"valid", "localhost", 72 * time.Hour, true, ""},
-		{"untrusted", "localhost", 72 * time.Hour, false, "certifikát nevydala důvěryhodná autorita"},
-		{"expired", "localhost", -time.Hour, true, "platnost certifikátu vypršela"},
-		{"wrong host", "example.com", 72 * time.Hour, true, "certifikát neplatí pro tuto doménu"},
+		{"untrusted", "localhost", 72 * time.Hour, false, "the certificate was not issued by a trusted authority"},
+		{"expired", "localhost", -time.Hour, true, "the certificate has expired"},
+		{"wrong host", "example.com", 72 * time.Hour, true, "the certificate is not valid for this domain"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			after := time.Now().Add(tc.after).Truncate(time.Second)

@@ -32,7 +32,7 @@ func envInt(key string, def, least int) int {
 	if v := os.Getenv(key); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < least {
-			slog.Error("neplatné číslo v nastavení", "proměnná", key, "hodnota", v)
+			slog.Error("invalid number in configuration", "variable", key, "value", v)
 			os.Exit(2)
 		}
 		return n
@@ -41,7 +41,7 @@ func envInt(key string, def, least int) int {
 }
 
 func main() {
-	healthcheck := flag.Bool("healthcheck", false, "ověří běžící server a skončí")
+	healthcheck := flag.Bool("healthcheck", false, "check the running server and exit")
 	flag.Parse()
 	addr := env("NODEPULSE_LISTEN", ":8080")
 	if *healthcheck {
@@ -93,7 +93,7 @@ func run(addr string) error {
 	defer stop()
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
-	slog.Info("NodePulse běží", "adresa", addr, "verze", version)
+	slog.Info("NodePulse is running", "address", addr, "version", version)
 	select {
 	case err := <-errc:
 		if !errors.Is(err, http.ErrServerClosed) {

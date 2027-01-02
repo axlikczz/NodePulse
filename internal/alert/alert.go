@@ -101,7 +101,7 @@ func NewNotifier(s *store.Store, telegramAPI string) *Notifier {
 func (n *Notifier) Notify(m Message) {
 	channels, err := n.Store.Channels()
 	if err != nil {
-		slog.Error("načtení kanálů", "chyba", err)
+		slog.Error("loading channels", "error", err)
 		return
 	}
 	for _, c := range channels {
@@ -127,7 +127,7 @@ func (n *Notifier) Notify(m Message) {
 
 // Test sends one message right away and returns its result.
 func (n *Notifier) Test(ctx context.Context, c store.Channel) error {
-	err := n.Send(ctx, c, Message{Title: "Zkušební zpráva z NodePulse", Body: "Upozornění na tento kanál fungují.", Color: ColorInfo, At: time.Now()})
+	err := n.Send(ctx, c, Message{Title: "Test message from NodePulse", Body: "Alerts to this channel work.", Color: ColorInfo, At: time.Now()})
 	n.record(c, err)
 	return err
 }
@@ -136,10 +136,10 @@ func (n *Notifier) record(c store.Channel, err error) {
 	text := ""
 	if err != nil {
 		text = err.Error()
-		slog.Warn("upozornění se nepodařilo odeslat", "kanál", c.Name, "chyba", text)
+		slog.Warn("could not send the alert", "channel", c.Name, "error", text)
 	}
 	if err := n.Store.ChannelResult(c.ID, time.Now().Unix(), text); err != nil {
-		slog.Error("uložení výsledku upozornění", "chyba", err)
+		slog.Error("saving the alert result", "error", err)
 	}
 	if n.OnResult != nil {
 		n.OnResult()
@@ -171,7 +171,7 @@ func (n *Notifier) Send(ctx context.Context, c store.Channel, m Message) error {
 		endpoint = n.TelegramAPI + "/bot" + c.Secret + "/sendMessage"
 		payload = map[string]any{"chat_id": c.ChatID, "text": m.Title + "\n" + m.Body, "disable_web_page_preview": true}
 	default:
-		return errors.New("neznámý typ kanálu")
+		return errors.New("unknown channel type")
 	}
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -179,7 +179,7 @@ func (n *Notifier) Send(ctx context.Context, c store.Channel, m Message) error {
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(b))
 	if err != nil {
-		return errors.New("neplatná adresa nebo token")
+		return errors.New("invalid address or token")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	res, err := n.hc.Do(req)
@@ -191,7 +191,7 @@ func (n *Notifier) Send(ctx context.Context, c store.Channel, m Message) error {
 		var e struct{ Message, Description string }
 		_ = json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&e)
 		service := map[string]string{"discord": "Discord", "telegram": "Telegram"}[c.Kind]
-		return fmt.Errorf("%s odpověděl %d %s", service, res.StatusCode, strings.TrimSpace(e.Message+e.Description))
+		return fmt.Errorf("%s replied %d %s", service, res.StatusCode, strings.TrimSpace(e.Message+e.Description))
 	}
 	return nil
 }

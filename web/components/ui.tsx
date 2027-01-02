@@ -46,7 +46,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   );
 }
 
-export const ranges: ["1h" | "6h" | "24h" | "7d" | "30d", string][] = [["1h", "1 h"], ["6h", "6 h"], ["24h", "24 h"], ["7d", "7 dní"], ["30d", "30 dní"]];
+export const ranges: ["1h" | "6h" | "24h" | "7d" | "30d", string][] = [["1h", "1 h"], ["6h", "6 h"], ["24h", "24 h"], ["7d", "7 days"], ["30d", "30 days"]];
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -61,7 +61,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       <div className="p-5 sm:p-7">
         <div className="mb-5 flex items-start justify-between gap-4">
           <h2 id={id} className="text-2xl">{title}</h2>
-          <button type="button" className="btn btn-quiet -mt-1 -mr-2 w-10 px-0" aria-label="Zavřít" onClick={onClose}>
+          <button type="button" className="btn btn-quiet -mt-1 -mr-2 w-10 px-0" aria-label="Close" onClick={onClose}>
             <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m2 2 10 10m0-10L2 12" /></svg>
           </button>
         </div>
@@ -109,7 +109,7 @@ export function Form({ submit, label, busyLabel, onCancel, danger, children }: {
       {children}
       {error && <p role="alert" className="rounded-[9px] bg-bad/15 px-4 py-3">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
-        {onCancel && <button type="button" className="btn btn-quiet" onClick={onCancel}>Zrušit</button>}
+        {onCancel && <button type="button" className="btn btn-quiet" onClick={onCancel}>Cancel</button>}
         <button className={`btn ${danger ? "btn-danger" : "btn-main"}`} disabled={busy}>{busy ? busyLabel : label}</button>
       </div>
     </form>
@@ -155,7 +155,7 @@ export function CopyBox({ text }: { text: string }) {
   return (
     <div className="rounded-xl bg-sea p-4">
       <code ref={code} className="block font-mono text-[13px] leading-relaxed break-all whitespace-pre-wrap">{text}</code>
-      <button type="button" className="btn mt-3" onClick={copy}>{state === "ok" ? "Zkopírováno" : state === "manual" ? "Označeno, stiskněte Ctrl+C" : "Zkopírovat příkaz"}</button>
+      <button type="button" className="btn mt-3" onClick={copy}>{state === "ok" ? "Copied" : state === "manual" ? "Selected, press Ctrl+C" : "Copy command"}</button>
     </div>
   );
 }

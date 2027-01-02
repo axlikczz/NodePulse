@@ -60,14 +60,14 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
       body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
     });
   } catch {
-    throw new ApiError("NodePulse neodpovídá. Zkontrolujte připojení a zkuste to znovu.", 0);
+    throw new ApiError("NodePulse is not responding. Check your connection and try again.", 0);
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401 && path !== "/api/login") window.dispatchEvent(new Event(SIGNED_OUT));
-    throw new ApiError(data?.error ?? `Server vrátil chybu ${res.status}.`, res.status);
+    throw new ApiError(data?.error ?? `The server returned error ${res.status}.`, res.status);
   }
   return data as T;
 }
 
-export const message = (e: unknown) => (e instanceof Error ? e.message : "Něco se nepovedlo.");
+export const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
